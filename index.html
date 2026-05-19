@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RaceFinder — Endurance Race Explorer</title>
+<meta name="description" content="Discover and plan endurance races worldwide — running, ultra, triathlon, HYROX, and OCR events with filters, prerequisites, and challenge tracking.">
+<meta property="og:title" content="RaceFinder — Endurance Race Explorer">
+<meta property="og:description" content="170+ curated races worldwide. Filter by type, distance, location, and challenge series. Built as a prototype.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0F172A">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230F172A'/><text x='16' y='22' text-anchor='middle' font-size='18' fill='%2360A5FA'>✦</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+/* ── Tokens ── */
+:root{
+  --bg:#F8FAFC;
+  --bg-card:#FFFFFF;
+  --bg-raised:#F1F5F9;
+  --bg-hover:#F0F7FF;
+  --bg-deep:#F1F5F9;
+  --text:#0F172A;
+  --text2:#64748B;
+  --text3:#94A3B8;
+  --text4:#CBD5E1;
+  --border:#F1F5F9;
+  --border2:#E2E8F0;
+  --border3:#CBD5E1;
+  --blue:#2563EB;
+  --blue-lt:#EFF6FF;
+  --blue-lt2:#DBEAFE;
+  --blue-br:#BFDBFE;
+  --blue-dk:#1D4ED8;
+  --blue-txt:#1E40AF;
+  --r-xs:3px; --r-sm:4px; --r-md:6px; --r-lg:10px; --r-xl:14px; --r-full:999px;
+}
+html.dark{
+  --bg:#0F172A;
+  --bg-card:#1E293B;
+  --bg-raised:#293548;
+  --bg-hover:#1E3A5F;
+  --bg-deep:#2D3F5C;
+  --text:#F1F5F9;
+  --text2:#CBD5E1;
+  --text3:#94A3B8;
+  --text4:#64748B;
+  --border:#293548;
+  --border2:#3B5278;
+  --border3:#4A6490;
+  --blue:#60A5FA;
+  --blue-lt:#1E3A5F;
+  --blue-lt2:#1E3A5F;
+  --blue-br:#3B82F6;
+  --blue-dk:#93C5FD;
+  --blue-txt:#BFDBFE;
+}
+
+body{
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+  background:var(--bg);color:var(--text);
+  font-size:13px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ── Layout ── */
+.app{display:grid;grid-template-columns:228px 1fr;min-height:100vh;}
+.sidebar{
+  background:var(--bg-card);
+  border-right:1px solid var(--border);
+  padding:16px 12px 16px;
+  display:flex;flex-direction:column;gap:0;
+  overflow-y:auto;
+}
+.main{display:flex;flex-direction:column;min-width:0;overflow:hidden;}
+
+/* ── Topbar ── */
+.topbar-wrap{
+  grid-column:1/-1;
+  height:52px;
+  background:var(--bg-card);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;
+  padding:0 20px;gap:14px;
+  position:sticky;top:0;z-index:20;
+}
+.logo-ring{
+  width:32px;height:32px;border-radius:50%;
+  border:1.5px solid var(--blue);
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.logo-glyph{font-size:14px;color:var(--blue);line-height:1;}
+.app-name{
+  font-size:12px;font-weight:800;
+  letter-spacing:.12em;text-transform:uppercase;
+  color:var(--text);
+}
+.app-name span{font-weight:400;letter-spacing:.06em;}
+.topbar-search{
+  flex:1;max-width:280px;height:34px;
+  background:var(--bg-raised);border:1px solid var(--border2);
+  border-radius:var(--r-full);
+  display:flex;align-items:center;gap:7px;padding:0 14px;
+  font-size:11px;color:var(--text3);cursor:text;
+}
+.topbar-actions{margin-left:auto;display:flex;align-items:center;gap:8px;}
+.tb-btn{
+  font-family:inherit;font-size:10px;font-weight:800;
+  letter-spacing:.07em;text-transform:uppercase;
+  height:30px;padding:0 14px;border-radius:var(--r-full);
+  border:1px solid;cursor:pointer;display:inline-flex;align-items:center;gap:5px;
+  transition:all .12s;
+}
+.tb-btn-primary{background:var(--blue);border-color:var(--blue);color:#fff;}
+.tb-btn-primary:hover{background:var(--blue-dk);border-color:var(--blue-dk);}
+.tb-btn-ghost{background:transparent;border-color:var(--border2);color:var(--text3);}
+.tb-btn-ghost:hover{background:var(--bg-raised);color:var(--text2);}
+
+/* ── Sidebar section ── */
+.fs{margin-bottom:14px;}
+.fs label{
+  font-size:8px;font-weight:800;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--text4);
+  display:block;margin-bottom:6px;padding-left:1px;
+}
+.pg{display:flex;flex-wrap:wrap;gap:4px;}
+
+/* ── Chips (square, uppercase, tight) ── */
+.pill{
+  font-family:inherit;
+  font-size:10px;font-weight:700;
+  letter-spacing:.04em;
+  padding:3px 8px;
+  border-radius:var(--r-sm);
+  border:1px solid var(--border2);
+  background:transparent;
+  color:var(--text3);
+  cursor:pointer;
+  transition:all .1s;
+  white-space:nowrap;
+  display:inline-flex;align-items:center;
+}
+.pill:hover{background:var(--bg-raised);border-color:var(--border3);color:var(--text2);}
+.pill.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:800;}
+.pill.on.g {background:#D1FAE5;border-color:#6EE7B7;color:#065F46;}
+.pill.on.p {background:#EDE9FE;border-color:#C4B5FD;color:#5B21B6;}
+.pill.on.c {background:#FEE2E2;border-color:#FCA5A5;color:#991B1B;}
+.pill.on.a {background:#FEF3C7;border-color:#FCD34D;color:#92400E;}
+.pill.on.t {background:#CCFBF1;border-color:#5EEAD4;color:#0F766E;}
+.pill.on.pk{background:#CFFAFE;border-color:#67E8F9;color:#164E63;}
+html.dark .pill.on.g {background:#064E3B;border-color:#065F46;color:#6EE7B7;}
+html.dark .pill.on.p {background:#2E1065;border-color:#5B21B6;color:#C4B5FD;}
+html.dark .pill.on.c {background:#450A0A;border-color:#991B1B;color:#FCA5A5;}
+html.dark .pill.on.a {background:#451A03;border-color:#92400E;color:#FCD34D;}
+html.dark .pill.on.t {background:#042F2E;border-color:#0F766E;color:#5EEAD4;}
+html.dark .pill.on.pk{background:#042F2E;border-color:#0F766E;color:#5EEAD4;}
+html.dark .pill.on {background:var(--blue);border-color:var(--blue);color:#fff;}
+html.dark .pill.on.g,html.dark .pill.on.p,html.dark .pill.on.c,
+html.dark .pill.on.a,html.dark .pill.on.t,html.dark .pill.on.pk{background:unset;}
+html.dark .pill.on.g {background:#064E3B;border-color:#065F46;color:#6EE7B7;}
+html.dark .pill.on.p {background:#2E1065;border-color:#5B21B6;color:#C4B5FD;}
+html.dark .pill.on.c {background:#450A0A;border-color:#991B1B;color:#FCA5A5;}
+html.dark .pill.on.a {background:#451A03;border-color:#92400E;color:#FCD34D;}
+html.dark .pill.on.t {background:#042F2E;border-color:#0F766E;color:#5EEAD4;}
+html.dark .pill.on.pk{background:#042F2E;border-color:#0F766E;color:#5EEAD4;}
+
+select{
+  font-family:inherit;font-size:10px;font-weight:600;letter-spacing:.03em;
+  width:100%;padding:5px 8px;
+  border-radius:var(--r-sm);
+  border:1px solid var(--border2);
+  background:transparent;color:var(--text);cursor:pointer;
+}
+.sb-divider{height:1px;background:var(--border);margin:6px 0 14px;}
+
+/* Challenge groups */
+.challenge-group{margin-bottom:8px;}
+.cg-label{
+  font-size:8px;font-weight:800;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--text4);
+  margin-bottom:5px;padding-left:1px;
+}
+
+/* Region drill */
+.region-drill{display:flex;flex-direction:column;gap:5px;}
+.breadcrumb{display:flex;align-items:center;gap:3px;flex-wrap:wrap;min-height:16px;}
+.bc-item{font-size:10px;font-weight:600;color:var(--text2);cursor:pointer;letter-spacing:.02em;}
+.bc-item:hover{color:var(--blue);text-decoration:underline;}
+.bc-item.cur{font-weight:800;color:var(--text);cursor:default;text-decoration:none;}
+.bc-sep{font-size:10px;color:var(--text4);}
+.drill-hint{font-size:9px;font-weight:600;letter-spacing:.04em;color:var(--text4);font-style:normal;text-transform:uppercase;}
+
+/* ── Stat bar ── */
+.stat-bar{
+  display:grid;grid-template-columns:repeat(5,1fr);
+  gap:1px;background:var(--border);
+  border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.stat{
+  background:var(--bg-card);
+  padding:8px 10px;text-align:center;
+  min-width:0;overflow:hidden;
+}
+.sn{font-size:18px;font-weight:800;letter-spacing:-1px;line-height:1;color:var(--text);}
+.sn.accent{color:var(--blue);}
+.sl{
+  font-size:8px;font-weight:800;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--text4);margin-top:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+/* ── Source bar ── */
+.source-bar{
+  display:flex;align-items:center;gap:7px;
+  padding:5px 16px;border-bottom:1px solid var(--border);
+  background:var(--bg-card);font-size:10px;color:var(--text3);
+  flex-wrap:wrap;flex-shrink:0;
+}
+.src-badge{
+  padding:2px 7px;border-radius:var(--r-sm);
+  font-size:9px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+}
+.src-curated{background:var(--blue-lt);color:var(--blue-txt);}
+.src-live   {background:#D1FAE5;color:#065F46;}
+.src-loading{background:#FEF3C7;color:#92400E;}
+.src-error  {background:#FEE2E2;color:#991B1B;}
+html.dark .src-curated{background:#1E3A5F;color:#93C5FD;}
+html.dark .src-live   {background:#064E3B;color:#6EE7B7;}
+html.dark .src-loading{background:#451A03;color:#FCD34D;}
+html.dark .src-error  {background:#450A0A;color:#FCA5A5;}
+
+/* ── Map ── */
+#map{width:100%;height:320px;border-bottom:1px solid var(--border);flex-shrink:0;}
+
+/* ── Sort bar ── */
+.sort-btn{
+  font-family:inherit;font-size:9px;font-weight:800;
+  letter-spacing:.07em;text-transform:uppercase;
+  padding:3px 8px;border-radius:var(--r-sm);
+  border:none;background:transparent;color:var(--text4);
+  cursor:pointer;transition:all .1s;white-space:nowrap;
+}
+.sort-btn:hover{background:var(--bg-raised);color:var(--text2);}
+.sort-btn.active{background:var(--bg-raised);color:var(--text);font-weight:800;}
+html.dark .sort-btn.active{background:var(--bg-deep);}
+.sort-dir{
+  margin-left:auto;
+  font-family:inherit;font-size:11px;font-weight:700;
+  width:24px;height:24px;border-radius:var(--r-sm);
+  border:1px solid var(--border2);
+  background:transparent;color:var(--text3);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:all .1s;line-height:1;
+}
+.sort-dir:hover{background:var(--bg-raised);color:var(--text);}
+
+/* ── Race list ── */
+.list-wrap{overflow-y:auto;max-height:160px;flex-shrink:0;}
+.rrow{
+  display:grid;grid-template-columns:4px 1fr auto;
+  align-items:center;gap:0 12px;
+  padding:9px 16px;
+  border-bottom:1px solid var(--border);
+  cursor:pointer;transition:background .1s;
+}
+.rrow:hover{background:var(--bg-raised);}
+.rrow.sel{background:var(--bg-hover);}
+html.dark .rrow.sel{background:var(--bg-hover);}
+.rrow-bar{width:4px;height:32px;border-radius:2px;flex-shrink:0;}
+.rn{font-size:12px;font-weight:700;color:var(--text);line-height:1.3;letter-spacing:-.1px;}
+.rm{font-size:10px;color:var(--text3);margin-top:2px;letter-spacing:.01em;}
+.tags{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end;}
+.tg{
+  font-size:8px;font-weight:800;
+  padding:2px 6px;border-radius:var(--r-xs);
+  white-space:nowrap;letter-spacing:.05em;text-transform:uppercase;
+}
+.norace{padding:20px;text-align:center;color:var(--text3);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;}
+
+.load-more{
+  width:100%;padding:8px;font-family:inherit;
+  font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  background:transparent;border:none;
+  border-top:1px solid var(--border);
+  color:var(--text4);cursor:pointer;transition:all .1s;
+}
+.load-more:hover{background:var(--bg-raised);color:var(--text2);}
+
+/* ── Detail panel ── */
+.detail{
+  padding:14px 16px;
+  background:var(--bg-card);
+  border-top:1px solid var(--border);flex-shrink:0;
+}
+.detail-eyebrow{
+  font-size:8px;font-weight:800;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--blue);
+  margin-bottom:5px;
+}
+.detail h3{
+  font-size:16px;font-weight:800;
+  color:var(--text);letter-spacing:-.4px;
+  line-height:1.2;margin-bottom:3px;
+}
+.detail-loc{font-size:11px;color:var(--text2);margin-bottom:7px;letter-spacing:.01em;}
+.dgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:8px;}
+.df{border-radius:var(--r-sm);padding:7px 10px;background:var(--bg-raised);}
+.df span{
+  font-size:8px;font-weight:800;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--text4);display:block;margin-bottom:2px;
+}
+.df-val{font-size:12px;font-weight:700;color:var(--text);letter-spacing:-.1px;}
+.dact{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;}
+
+/* ── Buttons ── */
+.btn{
+  font-family:inherit;font-size:10px;font-weight:800;
+  letter-spacing:.07em;text-transform:uppercase;
+  padding:0 14px;height:30px;border-radius:var(--r-full);
+  border:1px solid var(--border2);
+  color:var(--text2);text-decoration:none;
+  background:transparent;cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;
+  transition:all .1s;
+}
+.btn:hover{background:var(--bg-raised);border-color:var(--border3);color:var(--text);}
+.btn-p{background:var(--blue);color:#fff;border-color:var(--blue);}
+.btn-p:hover{background:var(--blue-dk);border-color:var(--blue-dk);}
+
+/* Reset button */
+.reset-btn-sb{
+  font-family:inherit;font-size:9px;font-weight:700;
+  letter-spacing:.07em;text-transform:uppercase;
+  padding:5px 10px;border-radius:var(--r-sm);
+  border:1px solid var(--border2);
+  background:transparent;color:var(--text4);cursor:pointer;
+  transition:all .1s;margin-bottom:10px;
+  display:inline-flex;align-items:center;gap:5px;
+  width:auto;
+}
+.reset-btn-sb:hover{background:var(--bg-raised);color:var(--text2);border-color:var(--border3);}
+
+/* Challenge badges */
+.challenge-strip{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px;}
+.ch-badge{
+  font-size:9px;font-weight:700;letter-spacing:.04em;
+  padding:2px 8px;border-radius:var(--r-sm);border:1px solid;
+  cursor:pointer;
+}
+
+/* Prereq box */
+.prereq-box{
+  display:flex;gap:10px;align-items:flex-start;
+  padding:9px 11px;border-radius:var(--r-md);
+  border:1px solid;margin-top:8px;
+}
+.prereq-icon{font-size:15px;flex-shrink:0;line-height:1.4;}
+.prereq-content{min-width:0;}
+.prereq-title{font-size:11px;font-weight:700;margin-bottom:2px;}
+.prereq-body{font-size:10px;line-height:1.55;color:var(--text2);}
+.prereq-link{font-size:9px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin-top:4px;display:inline-block;color:var(--blue);}
+
+/* Status pills */
+.status-pill{
+  font-size:8px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
+  padding:2px 6px;border-radius:var(--r-xs);white-space:nowrap;
+}
+.status-past    {background:var(--bg-raised);color:var(--text3);}
+.status-pending {background:#FEF3C7;color:#92400E;}
+html.dark .status-past    {background:var(--bg-deep);color:var(--text3);}
+html.dark .status-pending {background:#451A03;color:#FCD34D;}
+
+/* Grayed past races */
+.rrow.past{opacity:.45;}
+.rrow.past .rn{color:var(--text2);}
+
+/* Filter pill hidden */
+.filter-pill-hidden{display:none;}
+
+/* Dark mode toggle */
+.dark-toggle{
+  display:flex;align-items:center;gap:1px;
+  background:var(--bg-raised);border:1px solid var(--border2);
+  border-radius:var(--r-sm);padding:2px;margin-left:4px;
+}
+.dark-toggle button{
+  font-family:inherit;font-size:9px;font-weight:800;
+  letter-spacing:.07em;text-transform:uppercase;
+  padding:4px 10px;border-radius:3px;border:none;
+  background:transparent;color:var(--text3);cursor:pointer;transition:all .12s;
+}
+.dark-toggle button.active{
+  background:var(--bg-card);color:var(--text);
+  box-shadow:0 1px 3px rgba(0,0,0,.12);
+}
+
+/* ── Prototype banner ── */
+.proto-banner{
+  grid-column:1/-1;
+  background:#7C3AED;
+  padding:6px 20px;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  color:rgba(255,255,255,.95);flex-shrink:0;
+}
+.proto-banner a{
+  color:rgba(255,255,255,.75);text-decoration:none;
+  border-bottom:1px solid rgba(255,255,255,.3);padding-bottom:1px;transition:color .1s;
+}
+.proto-banner a:hover{color:#fff;}
+.proto-dot{
+  width:6px;height:6px;border-radius:50%;background:#fff;opacity:.9;flex-shrink:0;
+  animation:proto-pulse 2s ease-in-out infinite;
+}
+@keyframes proto-pulse{0%,100%{opacity:.9;transform:scale(1);}50%{opacity:.4;transform:scale(.7);}}
+
+/* ── Footer ── */
+.app-footer{
+  grid-column:1/-1;padding:9px 20px;
+  border-top:1px solid var(--border);background:var(--bg-card);
+  display:flex;align-items:center;gap:8px;
+  font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--text4);flex-shrink:0;
+}
+.footer-dot{width:3px;height:3px;border-radius:50%;background:var(--text4);opacity:.5;}
+
+/* Modal */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.6);
+  display:flex;align-items:center;justify-content:center;z-index:100;
+}
+.modal{
+  background:var(--bg-card);border-radius:var(--r-xl);padding:22px;
+  width:420px;max-width:95vw;border:1px solid var(--border2);
+}
+.modal h2{font-size:14px;font-weight:800;letter-spacing:-.2px;margin-bottom:8px;}
+.modal p{font-size:11px;color:var(--text2);margin-bottom:12px;line-height:1.6;}
+.modal input{
+  width:100%;padding:8px 11px;border-radius:var(--r-sm);margin-bottom:8px;
+  border:1px solid var(--border2);background:var(--bg-raised);
+  color:var(--text);font-size:11px;font-family:monospace;
+}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:4px;}
+</style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+</head>
+<body>
+<div class="app" style="grid-template-rows:32px 52px 1fr auto;grid-template-columns:228px 1fr;">
+
+<!-- ═══════════ PROTOTYPE BANNER ═══════════ -->
+<div class="proto-banner">
+  <div class="proto-dot"></div>
+  <span>Prototype — work in progress · <a href="https://claude.ai" target="_blank" rel="noopener">Built with Claude</a></span>
+  <div class="proto-dot"></div>
+</div>
+
+<!-- ═══════════ TOPBAR ═══════════ -->
+<div class="topbar-wrap">
+  <div class="logo-ring"><span class="logo-glyph">✦</span></div>
+  <div class="app-name">RACE<span>FINDER</span></div>
+  <span style="font-size:8px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border-radius:3px;background:rgba(124,58,237,.15);color:#A78BFA;border:1px solid rgba(124,58,237,.3);flex-shrink:0;">Prototype</span>
+  <div class="topbar-search">
+    <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".5"><circle cx="7" cy="7" r="5"/><path d="m11 11 3 3"/></svg>
+    <span>Search races, cities, challenges…</span>
+  </div>
+  <div class="topbar-actions">
+    <div class="dark-toggle" id="dark-toggle">
+      <button id="toggle-light" onclick="setTheme('light')">Light</button>
+      <button id="toggle-dark" class="active" onclick="setTheme('dark')">Dark</button>
+    </div>
+    <button class="tb-btn tb-btn-ghost" id="config-btn-top">⚙ Proxy</button>
+  </div>
+</div>
+
+<!-- ═══════════ SIDEBAR ═══════════ -->
+<div class="sidebar" style="height:calc(100vh - 84px);position:sticky;top:84px;overflow-y:auto;">
+
+  <!-- Race type + Reset at top -->
+  <div class="fs">
+    <label>Race type</label>
+    <div class="pg" id="type-pg">
+      <span class="pill" data-v="running">Running</span>
+      <span class="pill" data-v="ultra">Ultra</span>
+      <span class="pill" data-v="triathlon">Triathlon</span>
+      <span class="pill" data-v="ocr">OCR</span>
+      <span class="pill" data-v="hyrox">HYROX</span>
+    </div>
+  </div>
+
+  <button class="reset-btn-sb" id="reset-btn">&#x21BA;  Reset filters</button>
+
+  <div class="sb-divider"></div>
+
+  <div class="fs">
+    <label>Year</label>
+    <div class="pg" id="yr-pg">
+      <span class="pill" data-v="2026">2026</span>
+      <span class="pill" data-v="2027">2027</span>
+    </div>
+  </div>
+
+  <div class="fs">
+    <label>Month</label>
+    <div class="pg" id="mo-pg"></div>
+  </div>
+
+  <div class="fs">
+    <label>Location</label>
+    <div class="region-drill" id="region-drill"></div>
+  </div>
+
+  <div class="sb-divider"></div>
+
+  <div class="fs">
+    <label>Distance</label>
+    <div class="pg" id="dist-pg">
+      <span class="pill" data-v="5–10 mi">5–10 mi</span>
+      <span class="pill" data-v="Half">Half</span>
+      <span class="pill" data-v="Marathon">Marathon</span>
+      <span class="pill" data-v="50K">Ultra 50K</span>
+      <span class="pill" data-v="100K">Ultra 100K</span>
+      <span class="pill" data-v="100mi">Ultra 100mi+</span>
+      <span class="pill" data-v="70.3">Ironman 70.3</span>
+      <span class="pill" data-v="Ironman">Full Ironman</span>
+      <span class="pill" data-v="OCR">OCR / Spartan</span>
+      <span class="pill" data-v="HYROX">HYROX</span>
+    </div>
+  </div>
+
+  <div class="fs">
+    <label>Terrain</label>
+    <div class="pg" id="ter-pg">
+      <span class="pill" data-v="Road">Road</span>
+      <span class="pill" data-v="Trail">Trail</span>
+      <span class="pill" data-v="Mixed">Mixed</span>
+      <span class="pill" data-v="Indoor">Indoor</span>
+    </div>
+  </div>
+
+  <div class="fs">
+    <label>Intensity</label>
+    <div class="pg" id="int-pg">
+      <span class="pill" data-v="Easy">Easy</span>
+      <span class="pill" data-v="Moderate">Moderate</span>
+      <span class="pill" data-v="Hard">Hard</span>
+    </div>
+  </div>
+
+  <div class="sb-divider"></div>
+
+  <!-- Challenge / Series -->
+  <div class="fs">
+    <label>Challenge / Series</label>
+
+    <div class="challenge-group">
+      <div class="cg-label">Half marathon series</div>
+      <div class="pg" id="ch-pg">
+        <span class="pill on" data-v="all">All</span>
+      </div>
+    </div>
+
+    <div class="challenge-group">
+      <div class="cg-label">Half marathon series</div>
+      <div class="pg" id="ch-half-pg">
+        <span class="pill" data-v="SuperHalfs" data-c="p">SuperHalfs</span>
+        <span class="pill" data-v="NYRR 4/6" data-c="b">NYRR 4/6</span>
+        <span class="pill" data-v="NYRR 9+1" data-c="b">NYRR 9+1</span>
+        <span class="pill" data-v="Vacation Races" data-c="g">Vacation Races</span>
+      </div>
+    </div>
+
+    <div class="challenge-group">
+      <div class="cg-label">Marathon majors</div>
+      <div class="pg" id="ch-major-pg">
+        <span class="pill" data-v="Abbott WMM" data-c="a">Abbott WMM</span>
+        <span class="pill" data-v="WMM Six Star" data-c="a">Six Star</span>
+        <span class="pill" data-v="WMM Seven Star" data-c="a">Seven Star</span>
+      </div>
+    </div>
+
+    <div class="challenge-group">
+      <div class="cg-label">Trail / ultra</div>
+      <div class="pg" id="ch-trail-pg">
+        <span class="pill" data-v="UTMB World Series" data-c="p">UTMB World Series</span>
+        <span class="pill" data-v="UTMB Index" data-c="p">UTMB Index</span>
+        <span class="pill" data-v="Western States qualifier" data-c="g">WS qualifier</span>
+        <span class="pill" data-v="Ultra Grand Slam" data-c="p">Ultra Grand Slam</span>
+      </div>
+    </div>
+
+    <div class="challenge-group">
+      <div class="cg-label">Triathlon</div>
+      <div class="pg" id="ch-tri-pg">
+        <span class="pill" data-v="IRONMAN" data-c="t">IRONMAN</span>
+        <span class="pill" data-v="IRONMAN 70.3" data-c="t">IRONMAN 70.3</span>
+        <span class="pill" data-v="Kona qualifier" data-c="a">Kona qualifier</span>
+        <span class="pill" data-v="70.3 Worlds qualifier" data-c="t">70.3 Worlds qual</span>
+      </div>
+    </div>
+
+    <div class="challenge-group">
+      <div class="cg-label">OCR</div>
+      <div class="pg" id="ch-ocr-pg">
+        <span class="pill" data-v="Spartan Race" data-c="p">Spartan Race</span>
+        <span class="pill" data-v="Spartan Trifecta" data-c="p">Trifecta</span>
+        <span class="pill" data-v="Spartan World Champs" data-c="p">Spartan Worlds</span>
+        <span class="pill" data-v="Tough Mudder" data-c="p">Tough Mudder</span>
+      </div>
+    </div>
+
+    <div class="challenge-group">
+      <div class="cg-label">Multi-race bucket list</div>
+      <div class="pg" id="ch-bucket-pg">
+        <span class="pill" data-v="50 States" data-c="g">50 States</span>
+        <span class="pill" data-v="7 Continents" data-c="c">7 Continents</span>
+        <span class="pill" data-v="50 States Half" data-c="g">50 States Half</span>
+        <span class="pill" data-v="100 Half Marathons" data-c="pk">100 Halfs</span>
+        <span class="pill" data-v="25 Countries" data-c="p">25 Countries</span>
+        <span class="pill" data-v="National Parks" data-c="g">Nat'l Parks</span>
+      </div>
+    </div>
+
+    <div class="challenge-group">
+      <div class="cg-label">Fitness racing</div>
+      <div class="pg" id="ch-hyrox-pg">
+        <span class="pill" data-v="HYROX" data-c="pk">HYROX</span>
+        <span class="pill" data-v="HYROX Worlds qualifier" data-c="pk">Worlds qualifier</span>
+        <span class="pill" data-v="HYROX World Championship" data-c="pk">World Championship</span>
+        <span class="pill" data-v="HYROX Regional Championship" data-c="pk">Regional Champs</span>
+      </div>
+    </div>
+
+    <div class="challenge-group">
+      <div class="cg-label">Bucket list quality</div>
+      <div class="pg" id="ch-quality-pg">
+        <span class="pill" data-v="bucket list" data-c="c">Bucket list</span>
+        <span class="pill" data-v="first half" data-c="b">First half pick</span>
+        <span class="pill" data-v="runcation" data-c="g">Runcation</span>
+        <span class="pill" data-v="PR course" data-c="a">PR course</span>
+        <span class="pill" data-v="world record course" data-c="a">World record course</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="fs">
+    <label>Data source</label>
+    <div class="pg" id="src-pg">
+      <span class="pill" data-v="curated">Curated</span>
+      <span class="pill" data-v="live">Live</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════ MAIN ═══════════ -->
+<div class="main">
+  <div class="stat-bar">
+    <div class="stat"><div class="sn accent" id="c-shown">0</div><div class="sl">Showing</div></div>
+    <div class="stat"><div class="sn" id="c-total">0</div><div class="sl">Total</div></div>
+    <div class="stat"><div class="sn" id="c-half">0</div><div class="sl">Halfs</div></div>
+    <div class="stat"><div class="sn" id="c-trail">0</div><div class="sl">Trail</div></div>
+    <div class="stat"><div class="sn" id="c-intl">0</div><div class="sl">Hybrid</div></div>
+  </div>
+  <div class="source-bar">
+    <span id="live-badge" class="src-badge src-loading" style="display:none">Checking live…</span>
+    <span id="live-count" style="display:none;font-size:10px;color:var(--text3)"></span>
+    <span style="margin-left:auto;font-size:10px;color:var(--text3)" id="last-updated"></span>
+  </div>
+  <div id="map"></div>
+
+  <!-- Sort bar -->
+  <div id="sort-bar" style="display:flex;align-items:center;gap:4px;padding:5px 16px;border-bottom:1px solid var(--border);background:var(--bg-card);flex-shrink:0;">
+    <span style="font-size:8px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--text4);flex-shrink:0;margin-right:2px;">Sort</span>
+    <div style="display:flex;gap:3px;flex-wrap:wrap;" id="sort-pg">
+      <button class="sort-btn active" data-v="date">Date</button>
+      <button class="sort-btn" data-v="name">Name</button>
+      <button class="sort-btn" data-v="dist">Distance</button>
+      <button class="sort-btn" data-v="intensity">Difficulty</button>
+      <button class="sort-btn" data-v="region">Region</button>
+    </div>
+    <button class="sort-dir" id="sort-dir" title="Toggle direction">↑</button>
+  </div>
+
+  <div class="list-wrap" id="race-list"></div>
+  <button class="load-more" id="load-more-btn" style="display:none">Load more from RunSignup ↓</button>
+  <div class="detail" id="detail-panel">
+    <div style="display:flex;align-items:center;gap:8px;color:var(--text4);padding:2px 0;">
+      <span style="font-size:16px;opacity:.4;">✦</span>
+      <span style="font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;">Select a race to view details</span>
+    </div>
+  </div>
+</div>
+<!-- ═══════════ FOOTER ═══════════ -->
+<div class="app-footer">
+  <span>RaceFinder</span>
+  <div class="footer-dot"></div>
+  <span>Prototype v0.1</span>
+  <div class="footer-dot"></div>
+  <span>170+ curated races</span>
+  <div class="footer-dot"></div>
+  <span>Data current as of May 2026</span>
+  <span style="margin-left:auto;">Built with Claude ✦</span>
+</div>
+
+</div> id="config-modal" style="display:none">
+  <div class="modal">
+    <h2>Configure proxy URL</h2>
+    <p>Paste your deployed Vercel proxy URL to fetch live RunSignup data. Leave blank for curated data only.</p>
+    <input type="text" id="proxy-input" placeholder="https://your-project.vercel.app/api/races"/>
+    <div class="modal-btns">
+      <button class="btn" id="modal-cancel">Cancel</button>
+      <button class="btn btn-p" id="modal-save">Save & test</button>
+    </div>
+    <p id="modal-status" style="margin-top:10px;font-size:11px"></p>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ══════════════════════════════════════════════════
+// CHALLENGE DEFINITIONS
+// Each challenge has: id, label, color scheme, description, url
+// Races reference challenge ids in their challenges[] array
+// ══════════════════════════════════════════════════
+const CHALLENGES = {
+  // ── Half marathon series ──
+  "SuperHalfs":           { label:"SuperHalfs",           bg:"#EEEDFE", fg:"#3C3489", border:"#AFA9EC", desc:"Complete all 6: Lisbon, Prague, Berlin, Copenhagen, Cardiff, Valencia. Earn the SuperMedal.", url:"https://www.superhalfs.com" },
+  "NYRR 4/6":             { label:"NYRR 4/6",             bg:"#E6F1FB", fg:"#0C447C", border:"#85B7EB", desc:"Complete 4 of 6 NYRR Five-Borough Series races in a year → guaranteed entry to the United Airlines NYC Half.", url:"https://www.nyrr.org/run/five-borough-series" },
+  "NYRR 9+1":             { label:"NYRR 9+1",             bg:"#E6F1FB", fg:"#0C447C", border:"#85B7EB", desc:"Run 9 NYRR races + volunteer once → guaranteed TCS NYC Marathon entry the following year.", url:"https://www.nyrr.org/run/guaranteed-entry/9-plus-1" },
+  "Vacation Races":       { label:"Vacation Races",       bg:"#EAF3DE", fg:"#27500A", border:"#97C459", desc:"National Park race series across the US. Pair two for a Double or four for the Grand Quad challenge.", url:"https://www.vacationraces.com" },
+  // ── Marathon majors ──
+  "Abbott WMM":           { label:"Abbott WMM",           bg:"#FAEEDA", fg:"#633806", border:"#EF9F27", desc:"Abbott World Marathon Majors — the 7 most prestigious marathons: Tokyo, Boston, London, Sydney, Berlin, Chicago, NYC.", url:"https://www.worldmarathonmajors.com" },
+  "WMM Six Star":         { label:"Six Star",             bg:"#FAEEDA", fg:"#633806", border:"#EF9F27", desc:"Complete the original 6 Abbott World Marathon Majors (Tokyo, Boston, London, Berlin, Chicago, NYC) in any order → Six Star Finisher Medal. Fewer than 25,000 people have done it.", url:"https://www.worldmarathonmajors.com/stars" },
+  "WMM Seven Star":       { label:"Seven Star",           bg:"#FAEEDA", fg:"#633806", border:"#EF9F27", desc:"Complete all 7 Abbott WMM including Sydney → Seven Star Finisher Medal (new from 2025).", url:"https://www.worldmarathonmajors.com/stars" },
+  // ── Ultra marathon ──
+  "UTMB World Series":    { label:"UTMB World Series",    bg:"#EDE9FE", fg:"#5B21B6", border:"#C4B5FD", desc:"Global trail ultra circuit. Earn Running Stones at 60+ events to qualify for the Finals at UTMB Mont-Blanc, Chamonix.", url:"https://utmb.world" },
+  "UTMB Index":           { label:"UTMB Index Race",      bg:"#EDE9FE", fg:"#5B21B6", border:"#C4B5FD", desc:"Counts toward your UTMB Index but does not award Running Stones for the Finals lottery.", url:"https://utmb.world" },
+  "Western States qualifier": { label:"WS qualifier",    bg:"#D1FAE5", fg:"#065F46", border:"#6EE7B7", desc:"Qualifies for the Western States 100 lottery — one of the most coveted trail running entries in the world.", url:"https://www.wser.org" },
+  "Ultra Grand Slam":     { label:"Ultra Grand Slam",    bg:"#4C1D95", fg:"#EDE9FE", border:"#7C3AED", desc:"Complete Western States, Vermont 100, Leadville 100, and Wasatch Front 100 in a single calendar year. Fewer than 30 people have done it.", url:"https://www.ultrasignup.com" },
+  // ── Triathlon / Ironman ──
+  "IRONMAN":              { label:"IRONMAN",              bg:"#CFFAFE", fg:"#164E63", border:"#67E8F9", desc:"Full-distance IRONMAN triathlon: 2.4mi swim + 112mi bike + 26.2mi run. Any IRONMAN counts toward Kona World Championship qualification.", url:"https://www.ironman.com" },
+  "IRONMAN 70.3":         { label:"IRONMAN 70.3",         bg:"#E0F2FE", fg:"#0C4A6E", border:"#7DD3FC", desc:"Half-distance: 1.2mi swim + 56mi bike + 13.1mi run. Top age-groupers earn slots to the 70.3 World Championship (separate from Kona).", url:"https://www.ironman.com/im703" },
+  "Kona qualifier":       { label:"Kona qualifier",       bg:"#FEF3C7", fg:"#92400E", border:"#FCD34D", desc:"An IRONMAN race where age-group athletes can earn a slot to the IRONMAN World Championship in Kona (or Nice). Slot allocation varies by race size and age group.", url:"https://www.ironman.com/im-world-championship" },
+  "70.3 Worlds qualifier":{ label:"70.3 Worlds qual",     bg:"#E0F2FE", fg:"#0C4A6E", border:"#7DD3FC", desc:"An IRONMAN 70.3 race where athletes can earn a slot to the 70.3 World Championship.", url:"https://www.ironman.com/im703-world-championship" },
+  "7 Continents":         { label:"7 Continents",         bg:"#FEE2E2", fg:"#991B1B", border:"#FCA5A5", desc:"Race on all 7 continents. The World Marathon Challenge runs 7 marathons in 7 days on 7 continents. Tracked by the 50 States Half Marathon Club.", url:"https://www.50stateshalfmarathonclub.com/run-challenges" },
+  // ── OCR ──
+  "Spartan Race":         { label:"Spartan Race",         bg:"#EDE9FE", fg:"#5B21B6", border:"#C4B5FD", desc:"Spartan Race series — Sprint (5K), Super (10K), Beast (21K), and Ultra (50K). Complete all three in a season for the Spartan Trifecta.", url:"https://www.spartan.com" },
+  "Spartan Trifecta":     { label:"Spartan Trifecta",     bg:"#EDE9FE", fg:"#5B21B6", border:"#C4B5FD", desc:"Complete a Spartan Sprint, Super, and Beast in the same calendar year. The entry-level Spartan challenge — very achievable in a single season.", url:"https://www.spartan.com/pages/trifecta" },
+  "Spartan World Champs": { label:"Spartan Worlds",       bg:"#2E1065", fg:"#C4B5FD", border:"#7C3AED", desc:"The Spartan Race World Championship. Top age-group finishers at elite qualifying events earn a championship spot. Open to all with a qualifying finish.", url:"https://www.spartan.com/pages/world-championship" },
+  "Tough Mudder":         { label:"Tough Mudder",         bg:"#EDE9FE", fg:"#5B21B6", border:"#C4B5FD", desc:"Tough Mudder obstacle course events — team-oriented, not timed. 5K, 10K, and full 15-mile formats available. No qualification required.", url:"https://www.toughmudder.com" },
+  // ── Multi-race bucket list ──
+  "50 States":            { label:"50 States Marathon",   bg:"#EAF3DE", fg:"#27500A", border:"#97C459", desc:"Run a marathon in all 50 US states. The 50 States Marathon Club requires at least 10 state completions to join.", url:"http://www.50statesmarathonclub.com" },
+  "50 States Half":       { label:"50 States Half",       bg:"#EAF3DE", fg:"#27500A", border:"#97C459", desc:"Run a half marathon in all 50 US states — tracked by the official 50 States Half Marathon Club.", url:"https://www.50stateshalfmarathonclub.com" },
+  "7 Continents":         { label:"7 Continents",         bg:"#FAECE7", fg:"#712B13", border:"#F0997B", desc:"Run a race on all 7 continents (including Antarctica). The World Marathon Challenge — 7 marathons in 7 days on 7 continents — is the extreme version.", url:"https://www.50stateshalfmarathonclub.com/run-challenges" },
+  "100 Half Marathons":   { label:"100 Half Marathons",   bg:"#FBEAF0", fg:"#72243E", border:"#ED93B1", desc:"Complete 100 half marathons — tracked by the 50 States Half Marathon Club's milestone awards (200, 300, 400, 500 also recognized).", url:"https://www.50stateshalfmarathonclub.com/run-challenges" },
+  "25 Countries":         { label:"25 Countries",         bg:"#EEEDFE", fg:"#3C3489", border:"#AFA9EC", desc:"Run a half marathon or longer in 25 different countries. Tracked by the 50 States Half Marathon Club.", url:"https://www.50stateshalfmarathonclub.com/run-challenges" },
+  "National Parks":       { label:"Nat'l Parks Series",   bg:"#EAF3DE", fg:"#27500A", border:"#97C459", desc:"Run races in or adjacent to US National Parks — part of the Vacation Races National Park Half Marathon Series.", url:"https://www.vacationraces.com/half-marathons" },
+  // ── HYROX ──
+  "HYROX":                      { label:"HYROX",                    bg:"#CFFAFE", fg:"#164E63", border:"#67E8F9", desc:"HYROX — 8×1km runs + 8 functional workout stations (SkiErg, sled push/pull, burpee broad jump, rowing, farmers carry, sandbag lunges, wall balls). Any fitness level can compete in Open, Doubles, or Relay.", url:"https://hyrox.com" },
+  "HYROX Worlds qualifier":     { label:"Worlds qualifier",         bg:"#CFFAFE", fg:"#164E63", border:"#67E8F9", desc:"Finish in a top age-group placing at any regular-season HYROX event → earn a qualification slot to the HYROX World Championships.", url:"https://hyrox.com/hyrox-world-championships/" },
+  "HYROX World Championship":   { label:"World Championship",       bg:"#0891B2", fg:"#ECFEFF", border:"#0891B2", desc:"The HYROX World Championships — the annual season finale where only the top 0.5% of global HYROX athletes compete. 2026: Jun 18–21, Strawberry Arena, Stockholm.", url:"https://hyrox.com/event/puma-hyrox-world-championships-stockholm/" },
+  "HYROX Regional Championship":{ label:"Regional Championship",    bg:"#CFFAFE", fg:"#164E63", border:"#67E8F9", desc:"HYROX Regional Championships (Americas, EMEA, APAC) — open-entry events where winners qualify for the World Championship Elite 15.", url:"https://hyrox.com" },
+  "bucket list":          { label:"Bucket list",          bg:"#FAECE7", fg:"#712B13", border:"#F0997B", desc:"A standout, must-do race for its scenery, course, or prestige.", url:null },
+  "first half":           { label:"First half pick",      bg:"#E6F1FB", fg:"#0C447C", border:"#85B7EB", desc:"Particularly well-suited as a debut half marathon — accessible, festive, and well-organized.", url:null },
+  "runcation":            { label:"Runcation",            bg:"#EAF3DE", fg:"#27500A", border:"#97C459", desc:"A race worth building a travel trip around — destination running at its best.", url:null },
+  "PR course":            { label:"PR course",            bg:"#FAEEDA", fg:"#633806", border:"#EF9F27", desc:"Flat, fast, or net downhill — optimal course profile for a personal record attempt.", url:null },
+  "world record course":  { label:"World record course",  bg:"#FAEEDA", fg:"#633806", border:"#EF9F27", desc:"A course where official world records have been set or near-missed.", url:null },
+  "trail race":           { label:"Trail race",           bg:"#E1F5EE", fg:"#085041", border:"#5DCAA5", desc:"Off-road trail race.", url:null },
+  "nyrr":                 { label:"NYRR",                 bg:"#E6F1FB", fg:"#0C447C", border:"#85B7EB", desc:"New York Road Runners official event.", url:"https://www.nyrr.org" },
+};
+
+// ══════════════════════════════════════════════════
+// PREREQUISITE DEFINITIONS
+// prereq: { type, short, full, url }
+// type: 'qualify-time' | 'series-points' | 'lottery-only' |
+//       'series-complete' | 'club-entry' | 'invitation-only' |
+//       'qualifying-race' | 'proof-of-finish'
+// Races reference a prereq key in their prereq field.
+// ══════════════════════════════════════════════════
+const PREREQS = {
+  "boston-bq": {
+    type:"qualify-time",
+    icon:"⏱",
+    short:"BQ time required",
+    full:"You must have run a certified marathon within the qualifying window at or under your age-group BQ standard (minus the cutoff, historically 4–6 min under). Register during September registration week. Check baa.org for your exact standard.",
+    url:"https://www.baa.org/races/boston-marathon/qualify"
+  },
+  "nyrr-9plus1": {
+    type:"series-points",
+    icon:"🏅",
+    short:"NYRR 9+1 required",
+    full:"Complete 9 NYRR races + volunteer at 1 NYRR event in the same calendar year to earn a guaranteed entry to the following year's TCS NYC Marathon. You cannot simply buy or lottery into this race.",
+    url:"https://www.nyrr.org/run/guaranteed-entry/9-plus-1"
+  },
+  "nyrr-4of6": {
+    type:"series-points",
+    icon:"🏅",
+    short:"NYRR 4/6 or lottery",
+    full:"Enter via the general lottery (very competitive) or guarantee entry by completing 4 of the 6 NYRR Five-Borough Series races in the prior year. The 4/6 path is the most reliable route in.",
+    url:"https://www.nyrr.org/run/five-borough-series"
+  },
+  "utmb-stones": {
+    type:"series-points",
+    icon:"🪨",
+    short:"UTMB Running Stones required",
+    full:"You must hold at least 1 Running Stone (earned by finishing any UTMB World Series event or Major) AND a valid UTMB Index in your target distance category. Both must be current within 24 months. Enter the lottery at utmb.world.",
+    url:"https://utmb.world/sports-system"
+  },
+  "utmb-index": {
+    type:"series-points",
+    icon:"📊",
+    short:"Valid UTMB Index required",
+    full:"A valid UTMB Index is required to enter the UTMB Mont-Blanc lottery. Earn it by completing any UTMB Index Race or World Series event in the relevant distance category within the past 24 months.",
+    url:"https://utmb.world/sports-system"
+  },
+  "kona-qualify": {
+    type:"qualifying-race",
+    icon:"🌺",
+    short:"Age-group slot at IRONMAN event required",
+    full:"Kona (IRONMAN World Championship) is not open registration. You must earn an age-group slot at a qualifying IRONMAN race by placing high enough in your division. Slot counts vary by race size — larger races have more slots. Use the IRONMAN slot allocation tool to estimate your odds at specific events.",
+    url:"https://www.ironman.com/im-world-championship"
+  },
+  "im703-worlds-qualify": {
+    type:"qualifying-race",
+    icon:"🌊",
+    short:"Top age-group finish at 70.3 event required",
+    full:"The IRONMAN 70.3 World Championship requires earning an age-group qualification slot at a designated 70.3 qualifying event. Top finishers in each age group are offered slots, which roll down if declined. Check ironman.com for which events are designated qualifiers.",
+    url:"https://www.ironman.com/im703-world-championship"
+  },
+  "swim-bike-run": {
+    type:"proof-of-finish",
+    icon:"🏊",
+    short:"Swim / bike / run fitness required",
+    full:"No formal qualification for entry-level IRONMAN or 70.3 events — register directly on ironman.com. However, these races require serious multisport fitness. IRONMAN cutoffs: 2hr 20min swim, 10hr 30min bike+swim, 17hr total. 70.3 cutoffs: 1hr 10min swim, 8hr 30min total.",
+    url:"https://www.ironman.com"
+  },
+  "western-states-lottery": {
+    type:"qualifying-race",
+    icon:"🎟️",
+    short:"Qualifying race + lottery required",
+    full:"Western States 100 entry requires completing an approved qualifying race (50K or longer) within the qualifying window. Tickets accumulate each year you qualify but don't get drawn, improving odds over time. The lottery typically draws in December for the following June race.",
+    url:"https://www.wser.org/qualification/"
+  },
+  "hardrock-lottery": {
+    type:"qualifying-race",
+    icon:"🪨",
+    short:"Finish history + lottery required",
+    full:"Hardrock 100 has two entry pools: first-timers (must have finished a qualifying 100-miler) and veterans (previous Hardrock finishers). Both pools use a weighted lottery. Tickets accumulate with each failed draw. One of the hardest lotteries in ultra running.",
+    url:"https://hardrock100.com/entry/"
+  },
+  "leadville-qualify": {
+    type:"qualifying-race",
+    icon:"⛰️",
+    short:"Lottery or qualifying event required",
+    full:"Leadville 100 Run entry is by lottery (opens in December). Alternatively, earn automatic entry by placing top 10 in your age group at the Leadville 10K, Silver Rush 50, or Leadville Marathon. The lottery is competitive — plan to enter multiple years.",
+    url:"https://www.leadvilleraceseries.com/run/leadvilletrail100run/"
+  },
+  "spartan-open": {
+    type:"proof-of-finish",
+    icon:"💪",
+    short:"Open registration — no prereq",
+    full:"Spartan Races are open to all fitness levels. Register directly on spartan.com. No qualifying time or prior experience required. Courses range from 5K Sprint to 50K Ultra. The Beast (21K) and Ultra are more demanding but still open entry.",
+    url:"https://www.spartan.com/pages/find-a-race"
+  },
+  "wmm-six-star": {
+    type:"series-complete",
+    icon:"⭐",
+    short:"5 other WMM races first",
+    full:"The Six Star Finisher Medal is earned by completing all 6 original Abbott World Marathon Majors: Tokyo, Boston, London, Berlin, Chicago, and NYC. You must officially finish all six — there's no single registration for the Six Star itself.",
+    url:"https://www.worldmarathonmajors.com/stars"
+  },
+  "wmm-seven-star": {
+    type:"series-complete",
+    icon:"⭐",
+    short:"All 6 WMM + Sydney required",
+    full:"The Seven Star Medal requires completing all 7 Abbott World Marathon Majors including Sydney (added 2025). Finish the original six plus the TCS Sydney Marathon. No direct entry — complete each race individually.",
+    url:"https://www.worldmarathonmajors.com/stars"
+  },
+  "hyrox-worlds-qualify": {
+    type:"qualifying-race",
+    icon:"🏆",
+    short:"Top age-group finish required",
+    full:"Only athletes who earn a World Championship qualification slot at a regular-season HYROX race (by finishing in a top placing in their age group/division) may compete at the HYROX World Championships. You cannot buy or lottery your way in — qualification is earned through race performance.",
+    url:"https://hyrox.com/hyrox-world-championships/"
+  },
+  "hyrox-regional-qualify": {
+    type:"qualifying-race",
+    icon:"🏆",
+    short:"Top finish at regional qualifier",
+    full:"HYROX Regional Championship (Americas, EMEA, APAC) Elite 15 spots require winning your Regional Championship race. The Regional Championships themselves are open entry — anyone can participate, but only the winner earns an Elite 15 World Championship spot.",
+    url:"https://hyrox.com/hyrox-world-championships/"
+  },
+  "superhalfs-all-six": {
+    type:"series-complete",
+    icon:"🏅",
+    short:"All 6 SuperHalfs for the medal",
+    full:"The SuperMedal (and SuperHalfs series completion) requires finishing all 6 races: Lisbon, Prague, Berlin, Copenhagen, Cardiff, and Valencia. Each race has independent registration — there is no bundle entry. Some races (Lisbon, Prague) sell out quickly.",
+    url:"https://www.superhalfs.com/en/supermedal/"
+  },
+  "50-states-club": {
+    type:"club-entry",
+    icon:"🗺️",
+    short:"10 states completed to join club",
+    full:"The 50 States Marathon Club requires you to have run marathons in at least 10 different US states before you can become a member and officially track your progress toward all 50.",
+    url:"http://www.50statesmarathonclub.com"
+  },
+  "comrades-proof": {
+    type:"proof-of-finish",
+    icon:"📋",
+    short:"Proof of marathon finish required",
+    full:"All Comrades entrants must provide proof of a certified marathon finish (26.2 miles / 42.2 km) within a qualifying window, completed within an acceptable time based on your projected Comrades finish time.",
+    url:"https://www.comrades.com/entry/"
+  },
+  "lottery-only": {
+    type:"lottery-only",
+    icon:"🎲",
+    short:"Lottery entry only",
+    full:"This race does not offer open registration. Entry is by ballot/lottery only. Check the official website for lottery opening and closing dates, results announcements, and any charity or time-qualifying alternatives.",
+    url:null
+  },
+  "london-lottery": {
+    type:"lottery-only",
+    icon:"🎲",
+    short:"Lottery only (1,133,813 applied in 2026)",
+    full:"The TCS London Marathon is the world's most oversubscribed marathon. 1,133,813 people applied for the 2026 race — odds are under 3%. Alternatives: Good for Age (sub-3:00 men / sub-3:45 women), charity entry, or international tour operator place.",
+    url:"https://www.londonmarathonevents.co.uk/london-marathon/enter/ballot"
+  },
+  "tokyo-lottery": {
+    type:"lottery-only",
+    icon:"🎲",
+    short:"Lottery only — ballot opens Aug 2026",
+    full:"Tokyo Marathon entry for international runners is by lottery (opens August 2026 for the 2027 race, $230 entry fee) or charity place (minimum ~¥200,000 donation). Over 300,000 applicants annually. Results announced mid-September.",
+    url:"https://www.marathon.tokyo/en/participants/entry/"
+  },
+  "berlin-lottery": {
+    type:"lottery-only",
+    icon:"🎲",
+    short:"Lottery only — check SCC events",
+    full:"BMW Berlin Marathon entry is by lottery through SCC Events. Alternatively, time qualifying (sub-2:45 men / sub-3:10 women for priority entry) or charity places are available. Check the official site for lottery dates.",
+    url:"https://www.bmw-berlin-marathon.com/en/register/"
+  },
+  "nyc-marathon-entry": {
+    type:"series-points",
+    icon:"🗽",
+    short:"Lottery, 9+1, time qual, or charity",
+    full:"TCS NYC Marathon has four paths: general lottery (240,000+ applicants, ~11% odds), NYRR 9+1 program (9 races + 1 volunteer shift in calendar year), time qualification, or running for charity. The 9+1 path is the most reliable for local runners.",
+    url:"https://www.nyrr.org/tcsnycmarathon/enter"
+  },
+  "great-wall-limited": {
+    type:"invitation-only",
+    icon:"🔒",
+    short:"Very limited entry — apply early",
+    full:"The Great Wall Marathon has extremely limited entry and fills up many months in advance. There is no lottery — register directly through the official website or an authorized tour operator. Most years sell out within days of registration opening.",
+    url:"https://great-wall-marathon.com/registration/"
+  },
+  "inca-trail-limited": {
+    type:"invitation-only",
+    icon:"🔒",
+    short:"Very limited — months-long waitlist",
+    full:"The Inca Trail Marathon has extremely restricted entry due to Peruvian government regulations limiting runners on the trail. Register 12+ months in advance through the official operator. A valid government-issued ID and health certification may be required.",
+    url:"https://www.incatrailmarathon.com"
+  },
+};
+
+// Type display config for badges
+const PREREQ_TYPE_STYLE = {
+  "qualify-time":    {bg:"#FEF3C7", fg:"#92400E", label:"Time qualifier"},
+  "series-points":   {bg:"#EDE9FE", fg:"#5B21B6", label:"Series required"},
+  "lottery-only":    {bg:"#FEE2E2", fg:"#991B1B", label:"Lottery only"},
+  "series-complete": {bg:"#FEF3C7", fg:"#92400E", label:"Series complete"},
+  "club-entry":      {bg:"#D1FAE5", fg:"#065F46", label:"Club membership"},
+  "invitation-only": {bg:"#FEE2E2", fg:"#991B1B", label:"Limited entry"},
+  "qualifying-race": {bg:"#EDE9FE", fg:"#5B21B6", label:"Qualifying race"},
+  "proof-of-finish": {bg:"#DBEAFE", fg:"#1E40AF", label:"Proof of finish"},
+};
+const GEO = {
+  "North America":{ color:"b", mapColor:"#2563EB", regions:{
+    "Northeast US":{ color:"b", entries:["NY","NJ","PA","CT","MA","RI","VT","NH","ME","MD","DE","DC","WV"] },
+    "Southeast US":{ color:"t", entries:["FL","GA","NC","SC","TN","VA","AL","MS","KY","AR","LA"] },
+    "Midwest US":  { color:"g", entries:["OH","IN","IL","MI","WI","MN","IA","MO","ND","SD","NE","KS","OK"] },
+    "West US":     { color:"p", entries:["CA","OR","WA","NV","AZ","UT","CO","ID","MT","WY","NM","AK","HI","TX"] },
+    "Canada":      { color:"c", entries:["Alberta","British Columbia","Ontario","Quebec","Nova Scotia","Manitoba","Saskatchewan","New Brunswick","Prince Edward Island","Newfoundland"] },
+    "Mexico & Caribbean":{ color:"a", entries:["Mexico","Puerto Rico","Cuba","Dominican Republic","Jamaica","Costa Rica","Panama","Guatemala"] }
+  }},
+  "Europe":{ color:"p", mapColor:"#7C3AED", regions:{
+    "British Isles":  { color:"b", entries:["England","Scotland","Wales","Northern Ireland","Ireland"] },
+    "Western Europe": { color:"p", entries:["France","Spain","Portugal","Belgium","Netherlands","Luxembourg","Switzerland","Germany","Austria"] },
+    "Northern Europe":{ color:"t", entries:["Denmark","Sweden","Norway","Finland","Iceland","Estonia","Latvia","Lithuania"] },
+    "Southern Europe":{ color:"c", entries:["Italy","Greece","Croatia","Slovenia","Montenegro","Albania","Serbia","North Macedonia","Malta","Cyprus"] },
+    "Eastern Europe": { color:"a", entries:["Poland","Czech Republic","Slovakia","Hungary","Romania","Bulgaria","Ukraine","Belarus","Moldova"] }
+  }},
+  "Asia":{ color:"g", mapColor:"#0D9488", regions:{
+    "East Asia":     { color:"b", entries:["Japan","South Korea","China","Taiwan","Hong Kong","Mongolia"] },
+    "Southeast Asia":{ color:"g", entries:["Thailand","Vietnam","Singapore","Malaysia","Indonesia","Philippines","Myanmar","Cambodia","Laos"] },
+    "South Asia":    { color:"c", entries:["India","Nepal","Sri Lanka","Bangladesh","Pakistan","Bhutan","Maldives"] },
+    "Middle East":   { color:"a", entries:["UAE","Israel","Jordan","Turkey","Lebanon","Oman","Qatar","Kuwait","Bahrain","Saudi Arabia"] },
+    "Central Asia":  { color:"p", entries:["Kazakhstan","Uzbekistan","Kyrgyzstan","Tajikistan","Turkmenistan","Afghanistan"] }
+  }},
+  "Oceania":{ color:"g", mapColor:"#059669", regions:{
+    "Australia":      { color:"b", entries:["New South Wales","Victoria","Queensland","Western Australia","South Australia","Tasmania","ACT","Northern Territory"] },
+    "New Zealand":    { color:"t", entries:["North Island","South Island"] },
+    "Pacific Islands":{ color:"g", entries:["Fiji","Papua New Guinea","Samoa","Tonga","Vanuatu"] }
+  }},
+  "Africa":{ color:"a", mapColor:"#D97706", regions:{
+    "North Africa":   { color:"a", entries:["Morocco","Egypt","Tunisia","Algeria","Libya"] },
+    "East Africa":    { color:"c", entries:["Kenya","Ethiopia","Tanzania","Uganda","Rwanda","Burundi"] },
+    "Southern Africa":{ color:"g", entries:["South Africa","Zimbabwe","Botswana","Zambia","Namibia","Mozambique","Lesotho"] },
+    "West Africa":    { color:"t", entries:["Nigeria","Ghana","Senegal","Ivory Coast","Cameroon","Mali"] }
+  }},
+  "South America":{ color:"c", mapColor:"#DC2626", regions:{
+    "South America":  { color:"c", entries:["Brazil","Argentina","Chile","Colombia","Peru","Ecuador","Uruguay","Bolivia","Paraguay","Venezuela"] }
+  }}
+};
+
+const US_STATES={AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DC:"Washington DC",DE:"Delaware",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"};
+
+const GEO_IDX={};
+Object.entries(GEO).forEach(([cont,cData])=>{Object.entries(cData.regions).forEach(([reg,rData])=>{rData.entries.forEach(e=>{GEO_IDX[e]={continent:cont,regionGroup:reg};GEO_IDX[e.toUpperCase()]={continent:cont,regionGroup:reg};});});});
+Object.entries(US_STATES).forEach(([abbr,full])=>{if(GEO_IDX[full])GEO_IDX[abbr]=GEO_IDX[full];});
+
+function lookupGeo(r){if(r.continent&&r.regionGroup)return{continent:r.continent,regionGroup:r.regionGroup};const st=(r.usState||r.state||"").toUpperCase();const co=r.country||"";return GEO_IDX[st]||GEO_IDX[co]||GEO_IDX[co.toUpperCase()]||{continent:"Other",regionGroup:"Other"};}
+// ── Race type/distance → color + size ──
+// Color encodes race category; size encodes distance within running
+const RACE_STYLE = {
+  // Running
+  "5–10 mi":  { color:"#60A5FA", size:7,  label:"5–10 mile",      type:"running"   },
+  "Half":     { color:"#2563EB", size:9,  label:"Half marathon",  type:"running"   },
+  "Marathon": { color:"#1E3A8A", size:11, label:"Marathon",       type:"running"   },
+  // Ultra
+  "50K":      { color:"#7C3AED", size:9,  label:"Ultra 50K",      type:"ultra"     },
+  "100K":     { color:"#6D28D9", size:11, label:"Ultra 100K",     type:"ultra"     },
+  "100mi":    { color:"#4C1D95", size:13, label:"Ultra 100mi+",   type:"ultra"     },
+  // Triathlon
+  "70.3":     { color:"#0891B2", size:9,  label:"Ironman 70.3",   type:"triathlon" },
+  "Ironman":  { color:"#164E63", size:11, label:"Full Ironman",   type:"triathlon" },
+  // OCR
+  "OCR":      { color:"#7C3AED", size:9,  label:"OCR / Spartan",  type:"ocr"       },
+  // HYROX
+  "HYROX":    { color:"#0891B2", size:10, label:"HYROX",          type:"hyrox"     },
+  "Other":    { color:"#94A3B8", size:7,  label:"Other",          type:"other"     },
+};
+
+function getRaceStyle(r){
+  const dist = r.dist || "Other";
+  if(RACE_STYLE[dist]) return RACE_STYLE[dist];
+  // Fallback by type
+  const type = r.type || "running";
+  if(type==="triathlon") return RACE_STYLE["70.3"];
+  if(type==="ocr")       return RACE_STYLE["OCR"];
+  if(type==="ultra")     return RACE_STYLE["50K"];
+  return RACE_STYLE["Other"];
+}
+
+function getMapColor(r){ return getRaceStyle(r).color; }
+
+function mkIcon(r, isSel){
+  const {color, size} = getRaceStyle(r);
+  const s = isSel ? size + 5 : size;
+  return L.divIcon({
+    className:"",
+    html:`<div style="width:${s}px;height:${s}px;border-radius:50%;background:${color};border:${isSel?"2px solid #fff":"1.5px solid rgba(255,255,255,0.75)"};box-shadow:0 1px 4px rgba(0,0,0,0.35)"></div>`,
+    iconSize:[s,s],
+    iconAnchor:[s/2,s/2]
+  });
+}
+
+// ══════════════════════════════════════════════════
+// DRILL-DOWN STATE
+// ══════════════════════════════════════════════════
+let drill={continent:null,regionGroup:null,entry:null};
+
+function buildDrill(){
+  const container=document.getElementById("region-drill");
+  container.innerHTML="";
+
+  // Breadcrumb
+  const bc=document.createElement("div");bc.className="breadcrumb";
+  function addBc(label,isCur,onClick){
+    const sp=document.createElement("span");
+    sp.className="bc-item"+(isCur?" cur":"");
+    sp.textContent=label;
+    if(!isCur)sp.addEventListener("click",onClick);
+    bc.appendChild(sp);
+  }
+  function addSep(){const s=document.createElement("span");s.className="bc-sep";s.textContent="›";bc.appendChild(s);}
+  addBc("All",!drill.continent,()=>{drill={continent:null,regionGroup:null,entry:null};onDrillChange();});
+  if(drill.continent){addSep();addBc(drill.continent,!drill.regionGroup,()=>{drill.regionGroup=null;drill.entry=null;onDrillChange();});}
+  if(drill.regionGroup){addSep();addBc(drill.regionGroup,!drill.entry,()=>{drill.entry=null;onDrillChange();});}
+  if(drill.entry){addSep();addBc(drill.entry,true,null);}
+  container.appendChild(bc);
+
+  const pg=document.createElement("div");pg.className="pg";
+
+  if(!drill.continent){
+    // Level 0: continents
+    const hint=document.createElement("div");hint.className="drill-hint";hint.textContent="Tap to filter by region";container.appendChild(hint);
+    Object.entries(GEO).forEach(([cont])=>{
+      const p=document.createElement("span");p.className="pill";p.textContent=cont;
+      p.addEventListener("click",()=>{drill={continent:cont,regionGroup:null,entry:null};onDrillChange();});
+      pg.appendChild(p);
+    });
+
+  } else if(!drill.regionGroup){
+    // Level 1: sub-regions within continent — click to drill in
+    Object.keys(GEO[drill.continent]?.regions||{}).forEach(reg=>{
+      const p=document.createElement("span");p.className="pill";p.textContent=reg;
+      p.addEventListener("click",()=>{drill.regionGroup=reg;drill.entry=null;onDrillChange();});
+      pg.appendChild(p);
+    });
+
+  } else {
+    // Level 2: countries/states — toggle individual entries
+    const entries=GEO[drill.continent]?.regions[drill.regionGroup]?.entries||[];
+    const col=GEO[drill.continent]?.regions[drill.regionGroup]?.color||"b";
+    entries.forEach(e=>{
+      const p=document.createElement("span");
+      const abbr=Object.entries(US_STATES).find(([k,v])=>v===e)?.[0];
+      p.textContent=abbr||e; p.title=e;
+      const isActive=drill.entry===e;
+      p.className="pill"+(isActive?` on ${col}`:"");
+      p.addEventListener("click",()=>{
+        drill.entry=(drill.entry===e)?null:e;
+        onDrillChange();
+      });
+      pg.appendChild(p);
+    });
+  }
+
+  container.appendChild(pg);
+}
+function onDrillChange(){sel=null;lastBoundsKey="";buildDrill();render();}
+
+// ══════════════════════════════════════════════════
+// CURATED RACES — all with full challenges[] arrays
+// ══════════════════════════════════════════════════
+const CURATED = [
+  // ── Northeast US ──
+  {id:"c1",source:"curated",name:"Squatchywaska Mountainfest 10-Miler",loc:"Ellenville, NY",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"NY",dist:"5–10 mi",terrain:"Trail",intensity:"Hard",month:7,year:2026,challenges:["UTMB Index","bucket list","trail race","50 States Half"],lat:41.72,lng:-74.36,url:"https://www.sassquadtrailrunning.com/squatchywaska",desc:"Shawangunk Ridge cliffs, glacially-polished ledges, 187-ft Verkeerder Kill Falls. 1,800 ft gain. Capped at 150 runners.",date:"Jul 2026"},
+  {id:"c2",source:"curated",name:"Broad Street Run",loc:"Philadelphia, PA",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"PA",dist:"5–10 mi",terrain:"Road",intensity:"Moderate",month:5,year:2026,challenges:["bucket list","50 States Half","50 States"],lat:39.95,lng:-75.17,url:"https://www.broadstreetrun.com",desc:"One of the largest 10-milers in the US. Point-to-point, net downhill through Philly with 10,000+ runners.",date:"May 3, 2026"},
+  {id:"c3",source:"curated",name:"New Balance Bronx 10 Mile",loc:"Bronx, NY",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"NY",dist:"5–10 mi",terrain:"Road",intensity:"Moderate",month:9,year:2026,challenges:["nyrr","NYRR 4/6","NYRR 9+1","bucket list","50 States Half"],lat:40.84,lng:-73.87,url:"https://events.nyrr.org/new-balance-bronx-10-mile",desc:"NYRR Five-Borough Series. Counts toward NYRR 9+1 (NYC Marathon qualifier) and 4 Out of 6 (NYC Half qualifier).",date:"Sep 19, 2026"},
+  {id:"c4",source:"curated",name:"Spring Lake Five Mile",loc:"Spring Lake, NJ",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"NJ",dist:"5–10 mi",terrain:"Road",intensity:"Easy",month:5,year:2026,challenges:["50 States Half"],lat:40.15,lng:-74.03,url:"https://www.springlakerun.com",desc:"Beloved NJ shore classic. Flat oceanfront course, 10,000+ runners — a Memorial Day weekend tradition.",date:"May 23, 2026"},
+  {id:"c5",source:"curated",name:"Citizens Queens 10K",loc:"Queens, NY",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"NY",dist:"5–10 mi",terrain:"Road",intensity:"Moderate",month:6,year:2026,challenges:["nyrr","NYRR 4/6","NYRR 9+1"],lat:40.73,lng:-73.79,url:"https://www.nyrr.org",desc:"NYRR Five-Borough Series through Queens. Counts toward NYRR 4 Out of 6 (NYC Half) and 9+1 (NYC Marathon).",date:"Jun 20, 2026"},
+  {id:"c6",source:"curated",name:"Palisades 8K Trail Run",loc:"Fort Lee, NJ",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"NJ",dist:"5–10 mi",terrain:"Trail",intensity:"Moderate",month:9,year:2026,challenges:["trail race","50 States Half"],lat:40.85,lng:-73.97,url:"https://www.essexrunning.com",desc:"Dramatic cliffside trails above the Hudson with Manhattan views. USATF-NJ Grand Prix wildcard event.",date:"Sep 27, 2026"},
+  {id:"c7",source:"curated",name:"NJ Trail Series FallApple",loc:"South Orange, NJ",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"NJ",dist:"5–10 mi",terrain:"Trail",intensity:"Moderate",month:9,year:2026,challenges:["trail race"],lat:40.75,lng:-74.26,url:"https://www.njtrailseries.com",desc:"Through the Watchung Reservation. Well-organized, beginner-welcoming community trail event.",date:"Sep 12, 2026"},
+  {id:"c8",source:"curated",name:"Harriman State Park Trail",loc:"Harriman, NY",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"NY",dist:"5–10 mi",terrain:"Trail",intensity:"Hard",month:8,year:2026,challenges:["UTMB Index","trail race","50 States Half"],lat:41.22,lng:-74.15,url:"https://gotrail.run",desc:"Choose 10K (1,400 ft) or half (2,600+ ft) through 200+ miles of trails. Rocky, rooty, spectacular.",date:"Summer/fall 2026"},
+  {id:"c9",source:"curated",name:"Acadia Half Marathon",loc:"Bar Harbor, ME",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"ME",dist:"Half",terrain:"Road",intensity:"Moderate",month:6,year:2026,challenges:["National Parks","bucket list","runcation","50 States Half","25 Countries"],lat:44.39,lng:-68.20,url:"https://www.mdiymca.org/acadiahalf",desc:"13.1 miles on the Acadia National Park Loop Road along Maine's rocky coastline. Sells out — join waitlist.",date:"Jun 2026"},
+  {id:"c10",source:"curated",name:"NYRR Staten Island Half",loc:"Staten Island, NY",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"NY",dist:"Half",terrain:"Road",intensity:"Moderate",month:10,year:2026,challenges:["nyrr","NYRR 4/6","NYRR 9+1","first half","50 States Half"],lat:40.58,lng:-74.15,url:"https://events.nyrr.org/nyrr-staten-island-half",desc:"Scenic, hilly half through Staten Island parks. Final 4 Out of 6 qualifier for 2027 NYC Half.",date:"Oct 11, 2026"},
+  {id:"c11",source:"curated",name:"Dietz & Watson Philadelphia Half",loc:"Philadelphia, PA",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"PA",dist:"Half",terrain:"Road",intensity:"Moderate",month:11,year:2026,challenges:["first half","bucket list","50 States Half"],lat:39.96,lng:-75.18,url:"https://www.philadelphiamarathon.com",desc:"Ben Franklin Parkway → Old City → Fairmount Park → Art Museum steps. Still open. Ideal debut half.",date:"Nov 21, 2026"},
+  {id:"c12",source:"curated",name:"Jersey Shore Half Marathon",loc:"Highlands, NJ",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"NJ",dist:"Half",terrain:"Road",intensity:"Easy",month:10,year:2026,challenges:["first half","50 States Half"],lat:40.41,lng:-74.00,url:"https://www.jerseyshorehalf.com",desc:"Flat coastal half near Sandy Hook. Ocean breezes, community vibes — great low-key first half.",date:"Oct 4, 2026"},
+  {id:"c13",source:"curated",name:"United Airlines NYC Half",loc:"New York, NY",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"NY",dist:"Half",terrain:"Road",intensity:"Moderate",month:3,year:2027,challenges:["nyrr","NYRR 4/6","bucket list","PR course","50 States Half","25 Countries"],prereq:"nyrr-4of6",lat:40.71,lng:-74.01,url:"https://www.nyrr.org/run/united-airlines-nyc-half",desc:"Brooklyn Bridge → Times Square → Central Park. Enter via the general lottery or — much more reliably — by completing NYRR 4 Out of 6 (4 Five-Borough Series races in the prior year). The race itself is fast, flat, and stunning.",date:"Mar 2027"},
+  // ── West US ──
+  {id:"c14",source:"curated",name:"Grand Teton Half Marathon",loc:"Wilson, WY",continent:"North America",regionGroup:"West US",country:"US",usState:"WY",dist:"Half",terrain:"Road",intensity:"Moderate",month:6,year:2026,challenges:["Vacation Races","National Parks","bucket list","runcation","50 States Half","PR course"],lat:43.48,lng:-110.85,url:"https://www.vacationraces.com/grand-teton",desc:"Flat paved course through Jackson Hole with a stunning Teton range finish. Rated 4.8 stars.",date:"Jun 6, 2026"},
+  {id:"c15",source:"curated",name:"Yellowstone Half Marathon",loc:"West Yellowstone, MT",continent:"North America",regionGroup:"West US",country:"US",usState:"MT",dist:"Half",terrain:"Trail",intensity:"Hard",month:6,year:2026,challenges:["Vacation Races","National Parks","runcation","trail race","50 States Half"],lat:44.66,lng:-111.10,url:"https://www.vacationraces.com/yellowstone-half",desc:"Rugged dirt trail through forested terrain near Yellowstone. Technical and adventurous.",date:"Jun 13, 2026"},
+  {id:"c16",source:"curated",name:"Glacier Half Marathon",loc:"Browning, MT",continent:"North America",regionGroup:"West US",country:"US",usState:"MT",dist:"Half",terrain:"Road",intensity:"Moderate",month:6,year:2026,challenges:["Vacation Races","National Parks","bucket list","runcation","50 States Half"],lat:48.55,lng:-113.00,url:"https://www.vacationraces.com/glacier",desc:"Borders Glacier National Park in Montana. Rated 4.8 stars.",date:"Jun 27, 2026"},
+  {id:"c17",source:"curated",name:"Rocky Mountain Half Marathon",loc:"Estes Park, CO",continent:"North America",regionGroup:"West US",country:"US",usState:"CO",dist:"Half",terrain:"Mixed",intensity:"Hard",month:8,year:2026,challenges:["Vacation Races","National Parks","runcation","50 States Half"],lat:40.37,lng:-105.52,url:"https://www.vacationraces.com/rocky-mountain",desc:"Mixed trail near Rocky Mountain National Park. Rated 4.7 stars.",date:"Aug 1, 2026"},
+  {id:"c18",source:"curated",name:"Bryce Canyon Half Marathon",loc:"Bryce Canyon, UT",continent:"North America",regionGroup:"West US",country:"US",usState:"UT",dist:"Half",terrain:"Road",intensity:"Moderate",month:7,year:2026,challenges:["National Parks","bucket list","runcation","50 States Half","Vacation Races"],lat:37.57,lng:-112.17,url:"https://www.brycecanyonhalfmarathon.com",desc:"Descends past pink cliffs and red sandstone spires at sunrise. One of the most dramatic race starts anywhere.",date:"Jul 11, 2026"},
+  {id:"c19",source:"curated",name:"Moab Trailfest",loc:"Moab, UT",continent:"North America",regionGroup:"West US",country:"US",usState:"UT",dist:"5–10 mi",terrain:"Trail",intensity:"Hard",month:9,year:2026,challenges:["Vacation Races","National Parks","UTMB Index","trail race","bucket list","runcation","50 States Half"],lat:38.57,lng:-109.55,url:"https://www.vacationraces.com/moab-trailfest",desc:"Multi-day trail festival near Arches and Canyonlands. Red rock canyon running unlike anything in the East.",date:"Sep 17–19, 2026"},
+  {id:"c20",source:"curated",name:"Mount Rushmore Half Marathon",loc:"Hermosa, SD",continent:"North America",regionGroup:"West US",country:"US",usState:"SD",dist:"Half",terrain:"Mixed",intensity:"Moderate",month:9,year:2026,challenges:["Vacation Races","National Parks","runcation","50 States Half"],lat:43.88,lng:-103.46,url:"https://www.vacationraces.com/mount-rushmore",desc:"Mixed course through the Black Hills near Mount Rushmore. Rated 4.6 stars.",date:"Sep 12, 2026"},
+  // ── Southeast US ──
+  {id:"c21",source:"curated",name:"Great Smoky Mountains Half",loc:"Townsend, TN",continent:"North America",regionGroup:"Southeast US",country:"US",usState:"TN",dist:"Half",terrain:"Road",intensity:"Moderate",month:8,year:2026,challenges:["Vacation Races","National Parks","runcation","50 States Half"],lat:35.68,lng:-83.74,url:"https://www.vacationraces.com/great-smoky-mountains",desc:"Backdrop: most-visited US national park. Accessible, walker-friendly. Rated 4.6 stars.",date:"Aug 29, 2026"},
+  // ── British Isles ──
+  {id:"c22",source:"curated",name:"Skye Half Marathon",loc:"Isle of Skye, Scotland",continent:"Europe",regionGroup:"British Isles",country:"Scotland",dist:"Half",terrain:"Road",intensity:"Moderate",month:6,year:2026,challenges:["bucket list","7 Continents","25 Countries","100 Half Marathons"],lat:57.27,lng:-6.21,url:"https://www.skyehalfmarathon.com",desc:"Ranked among the UK's top halfs. Fully closed road under imposing peaks across ancient clan highlands.",date:"2026 (TBC)"},
+  {id:"c23",source:"curated",name:"Edinburgh Marathon Festival Half",loc:"Edinburgh, Scotland",continent:"Europe",regionGroup:"British Isles",country:"Scotland",dist:"Half",terrain:"Road",intensity:"Easy",month:5,year:2026,challenges:["bucket list","7 Continents","25 Countries","PR course","100 Half Marathons"],lat:55.95,lng:-3.19,url:"https://www.edinburghmarathon.com",desc:"Fast flat point-to-point from Edinburgh Castle to a coastal finish. Rated 5.0 stars. Genuine PR potential.",date:"May 24, 2026"},
+  {id:"c24",source:"curated",name:"Scottish Half Marathon",loc:"South Queensferry",continent:"Europe",regionGroup:"British Isles",country:"Scotland",dist:"Half",terrain:"Road",intensity:"Easy",month:8,year:2026,challenges:["PR course","25 Countries","100 Half Marathons"],lat:55.99,lng:-3.40,url:"https://www.scottishhalfmarathon.com",desc:"Fast and flat along the Firth of Forth beneath the iconic Forth Rail Bridge.",date:"Aug 16, 2026"},
+  {id:"c25",source:"curated",name:"Loch Lomond Trail Half",loc:"Loch Lomond, Scotland",continent:"Europe",regionGroup:"British Isles",country:"Scotland",dist:"Half",terrain:"Trail",intensity:"Hard",month:7,year:2026,challenges:["UTMB Index","bucket list","trail race","7 Continents","25 Countries"],lat:56.07,lng:-4.59,url:"https://www.lochlomondtrailrace.com",desc:"Waymarked trail half through Loch Lomond & Trossachs National Park.",date:"Summer 2026"},
+  {id:"c26",source:"curated",name:"Inverness Half Marathon",loc:"Inverness, Scotland",continent:"Europe",regionGroup:"British Isles",country:"Scotland",dist:"Half",terrain:"Road",intensity:"Easy",month:3,year:2027,challenges:["25 Countries","100 Half Marathons"],lat:57.48,lng:-4.22,url:"https://www.invernesshalfmarathon.co.uk",desc:"Through the Capital of the Highlands, gateway to Loch Ness. Downhill-friendly spring course.",date:"Mar 14, 2027"},
+  {id:"c27",source:"curated",name:"Perth Running Festival Half",loc:"Perth, Scotland",continent:"Europe",regionGroup:"British Isles",country:"Scotland",dist:"Half",terrain:"Road",intensity:"Easy",month:10,year:2026,challenges:["25 Countries","100 Half Marathons"],lat:56.40,lng:-3.47,url:"https://www.perthraces.co.uk",desc:"Autumn half along the River Tay in the Fair City.",date:"Oct 18, 2026"},
+  {id:"c28",source:"curated",name:"Wizz Air Cardiff Half",loc:"Cardiff, Wales",continent:"Europe",regionGroup:"British Isles",country:"Wales",dist:"Half",terrain:"Road",intensity:"Moderate",month:10,year:2026,challenges:["SuperHalfs","7 Continents","25 Countries","100 Half Marathons"],lat:51.48,lng:-3.18,url:"https://www.cardiffhalfmarathon.co.uk",desc:"Starts in front of Cardiff Castle through Cardiff Bay. Largest multi-charity half in Wales.",date:"Oct 4, 2026"},
+  // ── Western Europe ──
+  {id:"c29",source:"curated",name:"EDP Lisbon Half Marathon",loc:"Lisbon, Portugal",continent:"Europe",regionGroup:"Western Europe",country:"Portugal",dist:"Half",terrain:"Road",intensity:"Moderate",month:3,year:2027,challenges:["SuperHalfs","bucket list","7 Continents","25 Countries","100 Half Marathons","PR course"],lat:38.72,lng:-9.14,url:"https://www.superhalfs.com/en/events/lisbon/",desc:"Starts on the iconic 25 de Abril Bridge over the Tagus River. Sold out 2026 — register early for 2027.",date:"Mar 8, 2027"},
+  {id:"c30",source:"curated",name:"Generali Berlin Half Marathon",loc:"Berlin, Germany",continent:"Europe",regionGroup:"Western Europe",country:"Germany",dist:"Half",terrain:"Road",intensity:"Easy",month:3,year:2027,challenges:["SuperHalfs","bucket list","7 Continents","25 Countries","100 Half Marathons","PR course"],lat:52.52,lng:13.40,url:"https://www.generali-berliner-halbmarathon.de/en",desc:"Flat, fast, finishes at the Brandenburg Gate. 2027 lottery opens Apr–May 2026. Part of SuperHalfs.",date:"Mar 29, 2027"},
+  {id:"c31",source:"curated",name:"Valencia Half Marathon",loc:"Valencia, Spain",continent:"Europe",regionGroup:"Western Europe",country:"Spain",dist:"Half",terrain:"Road",intensity:"Easy",month:10,year:2026,challenges:["SuperHalfs","bucket list","7 Continents","25 Countries","100 Half Marathons","PR course","world record course"],lat:39.47,lng:-0.38,url:"https://www.valenciaciudaddelrunning.com/en/half/",desc:"Spain's fastest half, 1 second off the world record. October weather perfection.",date:"Oct 25, 2026"},
+  // ── Northern Europe ──
+  {id:"c32",source:"curated",name:"CPH Half Marathon",loc:"Copenhagen, Denmark",continent:"Europe",regionGroup:"Northern Europe",country:"Denmark",dist:"Half",terrain:"Road",intensity:"Easy",month:9,year:2026,challenges:["SuperHalfs","bucket list","7 Continents","25 Countries","100 Half Marathons","PR course","world record course"],lat:55.68,lng:12.57,url:"https://cphhalf.dk/en/",desc:"World's fastest half marathon course. 2026 is the World Athletics Road Running Championship edition.",date:"Sep 20, 2026"},
+  // ── Eastern Europe ──
+  {id:"c33",source:"curated",name:"Prague Half Marathon",loc:"Prague, Czech Republic",continent:"Europe",regionGroup:"Eastern Europe",country:"Czech Republic",dist:"Half",terrain:"Road",intensity:"Moderate",month:3,year:2027,challenges:["SuperHalfs","bucket list","7 Continents","25 Countries","100 Half Marathons"],lat:50.08,lng:14.44,url:"https://www.runczech.com",desc:"Gothic spires, Charles Bridge, 4 iconic bridges. First-come registration for 2027.",date:"Mar 28, 2027"},
+  // ── Southern Europe ──
+  {id:"c34",source:"curated",name:"Romeo & Giulietta Half Marathon",loc:"Verona, Italy",continent:"Europe",regionGroup:"Southern Europe",country:"Italy",dist:"Half",terrain:"Road",intensity:"Easy",month:2,year:2027,challenges:["bucket list","7 Continents","25 Countries","100 Half Marathons"],lat:45.44,lng:10.99,url:"https://www.romeoegiuliettarunhalfmarathon.it/en",desc:"Valentine's Day weekend. Past Juliet's balcony through Verona's UNESCO old town, streets lit in red.",date:"Feb 14, 2027"},
+  {id:"c35",source:"curated",name:"Chianti Classico Race",loc:"Tuscany, Italy",continent:"Europe",regionGroup:"Southern Europe",country:"Italy",dist:"Half",terrain:"Trail",intensity:"Moderate",month:5,year:2026,challenges:["UTMB Index","bucket list","trail race","7 Continents","25 Countries"],lat:43.46,lng:11.27,url:"https://www.chiantimarathon.it",desc:"Vineyards, medieval villages, ancient abbeys near Florence. Dirt roads through rolling Chianti hills.",date:"May 10, 2026"},
+  {id:"c36",source:"curated",name:"Florence Half Marathon",loc:"Florence, Italy",continent:"Europe",regionGroup:"Southern Europe",country:"Italy",dist:"Half",terrain:"Road",intensity:"Easy",month:11,year:2026,challenges:["bucket list","7 Continents","25 Countries","100 Half Marathons"],lat:43.77,lng:11.25,url:"https://www.florencemarathon.com",desc:"Past the Duomo, over the Arno, through Renaissance masterpieces.",date:"Nov/Dec 2026"},
+  {id:"c37",source:"curated",name:"Rome Ostia Half Marathon",loc:"Rome, Italy",continent:"Europe",regionGroup:"Southern Europe",country:"Italy",dist:"Half",terrain:"Road",intensity:"Easy",month:3,year:2027,challenges:["bucket list","7 Continents","25 Countries","100 Half Marathons","PR course"],lat:41.90,lng:12.50,url:"https://www.romaostia.it/en",desc:"The Italian classic — starts in Rome, runs straight to the Tyrrhenian Sea.",date:"Mar 2027"},
+  {id:"c38",source:"curated",name:"Dolomiti Extreme Trail",loc:"Dolomites, Italy",continent:"Europe",regionGroup:"Southern Europe",country:"Italy",dist:"Half",terrain:"Trail",intensity:"Hard",month:7,year:2026,challenges:["UTMB World Series","bucket list","trail race","7 Continents","25 Countries"],prereq:"utmb-stones",lat:46.55,lng:11.70,url:"https://www.dolomiti-extreme-trail.com",desc:"UTMB World Series race through UNESCO-listed Dolomites at 5,900–7,500 ft altitude. Entry requires valid Running Stones + UTMB Index — earn both at any UTMB World Series event first.",date:"Summer 2026"},
+  {id:"c39",source:"curated",name:"Naples Half Marathon",loc:"Naples, Italy",continent:"Europe",regionGroup:"Southern Europe",country:"Italy",dist:"Half",terrain:"Road",intensity:"Easy",month:3,year:2027,challenges:["7 Continents","25 Countries","100 Half Marathons"],lat:40.84,lng:14.25,url:"https://www.napolirunningfestival.it",desc:"Bay of Naples with Mount Vesuvius views. Ancient streets, volcanic backdrop.",date:"Spring 2027"},
+];
+
+// ══════════════════════════════════════════════════
+// HYROX RACES — 2026 season (72 global events)
+// Format: 8×1km runs + 8 workout stations, indoors
+// dist: "HYROX", terrain: "Indoor", type: "hyrox"
+// ══════════════════════════════════════════════════
+const HYROX_RACES = [
+  // ── USA ──
+  {id:"h1",source:"curated",type:"hyrox",name:"HYROX New York City",loc:"New York, NY",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"NY",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:5,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:40.76,lng:-74.00,url:"https://hyrox.com/event/hyrox-new-york/",desc:"Javits Center, May 28–Jun 7. The biggest North American HYROX event — 5,000+ athletes across multiple waves. NYC tends to sell out within weeks. 8×1km runs + 8 stations.",date:"May 28–Jun 7, 2026"},
+  {id:"h2",source:"curated",type:"hyrox",name:"HYROX Washington DC",loc:"Washington, DC",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"DC",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:9,year:2026,challenges:["HYROX","HYROX Worlds qualifier","HYROX Regional Championship"],lat:38.91,lng:-77.03,url:"https://hyrox.com/event/hyrox-americas-championships-washington-dc/",desc:"Walter E. Washington Convention Center, Sep 3–7. HYROX Americas Regional Championship — winners qualify for Elite 15 at the World Championship. Open to all athletes.",date:"Sep 3–7, 2026"},
+  {id:"h3",source:"curated",type:"hyrox",name:"HYROX Salt Lake City",loc:"Salt Lake City, UT",continent:"North America",regionGroup:"West US",country:"US",usState:"UT",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:9,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:40.76,lng:-111.89,url:"https://hyrox.com/event/hyrox-salt-lake-city/",desc:"Salt Palace Convention Center, Sep 18–20. New addition for 2026 — first time HYROX comes to Utah. Great option for athletes in the Mountain West.",date:"Sep 18–20, 2026"},
+  {id:"h4",source:"curated",type:"hyrox",name:"HYROX Boston",loc:"Boston, MA",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"MA",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:10,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:42.35,lng:-71.06,url:"https://hyrox.com/event/hyrox-boston/",desc:"Boston Convention and Exhibition Center, Oct 8–11. One of the most anticipated fall US events — great runcation pairing with the running scene in Boston.",date:"Oct 8–11, 2026"},
+  {id:"h5",source:"curated",type:"hyrox",name:"HYROX Tampa",loc:"Tampa, FL",continent:"North America",regionGroup:"Southeast US",country:"US",usState:"FL",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:10,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:27.95,lng:-82.46,url:"https://hyrox.com/event/hyrox-tampa/",desc:"Tampa Convention Center, Oct 23–25. New 2026 addition for the Southeast US. Registration not yet open — typically opens 3–4 months before event.",date:"Oct 23–25, 2026"},
+  {id:"h6",source:"curated",type:"hyrox",name:"HYROX Denver",loc:"Denver, CO",continent:"North America",regionGroup:"West US",country:"US",usState:"CO",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:11,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:39.74,lng:-104.99,url:"https://hyrox.com/find-my-race/",desc:"Denver venue TBC, Nov 12–15. New 2026 addition for the Mountain West. Note: altitude (~5,280 ft) will affect performance vs sea-level events.",date:"Nov 12–15, 2026"},
+  {id:"h7",source:"curated",type:"hyrox",name:"HYROX Dallas",loc:"Dallas, TX",continent:"North America",regionGroup:"West US",country:"US",usState:"TX",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:11,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:32.78,lng:-96.80,url:"https://hyrox.com/event/hyrox-dallas/",desc:"Kay Bailey Hutchison Convention Center, Nov 18–22. Five-day event in the heart of Texas — one of the larger fall US events. Serious qualifying competition.",date:"Nov 18–22, 2026"},
+  {id:"h8",source:"curated",type:"hyrox",name:"HYROX Anaheim",loc:"Anaheim, CA",continent:"North America",regionGroup:"West US",country:"US",usState:"CA",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:12,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:33.84,lng:-117.91,url:"https://hyrox.com/find-my-race/",desc:"Anaheim venue TBC, Dec 3–6. Southern California's HYROX event — draws athletes from LA, San Diego, and the wider West Coast for a season-closing race.",date:"Dec 3–6, 2026"},
+  {id:"h9",source:"curated",type:"hyrox",name:"HYROX Nashville",loc:"Nashville, TN",continent:"North America",regionGroup:"Southeast US",country:"US",usState:"TN",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:12,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:36.17,lng:-86.78,url:"https://hyrox.com/find-my-race/",desc:"Nashville venue TBC, Dec 10–13. New 2026 addition closing out the US season. One of HYROX's newest US markets.",date:"Dec 10–13, 2026"},
+  // ── Canada ──
+  {id:"h10",source:"curated",type:"hyrox",name:"HYROX Ottawa",loc:"Ottawa, Ontario",continent:"North America",regionGroup:"Canada",country:"Canada",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:5,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:45.42,lng:-75.70,url:"https://hyrox.com/event/hyrox-ottawa/",desc:"Shaw Centre, May 14–17. Ottawa's debut HYROX event. Smaller field than Toronto or Vancouver — a great first-timer event with shorter queues at stations.",date:"May 14–17, 2026"},
+  {id:"h11",source:"curated",type:"hyrox",name:"HYROX Toronto",loc:"Toronto, Ontario",continent:"North America",regionGroup:"Canada",country:"Canada",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:9,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:43.65,lng:-79.38,url:"https://hyrox.com/event/hyrox-toronto/",desc:"Toronto Convention Centre, Sep 2026. One of Canada's flagship HYROX events — large field, excellent organization, and a great city for a race weekend.",date:"Sep 2026"},
+  {id:"h12",source:"curated",type:"hyrox",name:"HYROX Vancouver",loc:"Vancouver, British Columbia",continent:"North America",regionGroup:"Canada",country:"Canada",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:12,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:49.28,lng:-123.12,url:"https://hyrox.com/event/hyrox-vancouver/",desc:"Vancouver Convention Centre, Dec 2026. Season closer for Canadian athletes. HYROX Vancouver has grown rapidly and draws athletes from across the Pacific Northwest.",date:"Dec 2026"},
+  // ── UK ──
+  {id:"h13",source:"curated",type:"hyrox",name:"HYROX Manchester",loc:"Manchester, England",continent:"Europe",regionGroup:"British Isles",country:"England",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:1,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:53.48,lng:-2.24,url:"https://hyrox.com/event/hyrox-manchester/",desc:"Manchester Central Convention Complex, Jan 21–25. The UK's largest HYROX event — 5 days, multiple divisions. Manchester is a HYROX institution and the atmosphere is electric.",date:"Jan 21–25, 2026"},
+  {id:"h14",source:"curated",type:"hyrox",name:"HYROX EMEA Regional Championships London",loc:"London, England",continent:"Europe",regionGroup:"British Isles",country:"England",dist:"HYROX",terrain:"Indoor",intensity:"Hard",month:3,year:2026,challenges:["HYROX","HYROX Worlds qualifier","HYROX Regional Championship"],lat:51.51,lng:-0.13,url:"https://hyrox.com/event/hyrox-emea-regional-championships-london/",desc:"Mar 21–22. HYROX EMEA Regional Championships — open-entry but intensely competitive. Winners qualify for the Elite 15 at the World Championship. The best European athletes descend on London.",date:"Mar 21–22, 2026"},
+  {id:"h15",source:"curated",type:"hyrox",name:"HYROX London",loc:"London, England",continent:"Europe",regionGroup:"British Isles",country:"England",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:12,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:51.51,lng:-0.02,url:"https://hyrox.com/event/hyrox-london/",desc:"ExCeL London, Dec 2–6. The flagship UK event — 5 days, 5,000+ athletes, electric atmosphere. Consistently sells out within days of registration opening. A must-do for any HYROX athlete.",date:"Dec 2–6, 2026"},
+  // ── Germany ──
+  {id:"h16",source:"curated",type:"hyrox",name:"HYROX Hamburg",loc:"Hamburg, Germany",continent:"Europe",regionGroup:"Western Europe",country:"Germany",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:10,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:53.55,lng:10.00,url:"https://hyrox.com/event/hyrox-hamburg/",desc:"Hamburg — HYROX's birthplace and home turf. Always one of the most competitive European events of the year with a massive, knowledgeable crowd.",date:"Oct/Nov 2026"},
+  {id:"h17",source:"curated",type:"hyrox",name:"HYROX Berlin",loc:"Berlin, Germany",continent:"Europe",regionGroup:"Western Europe",country:"Germany",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:5,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:52.52,lng:13.40,url:"https://hyrox.com/event/hyrox-berlin/",desc:"Messe Berlin (Tempelhof), May 22–31. The largest single European HYROX event — 10 days, multiple waves daily. Berlin is HYROX at its biggest and most international.",date:"May 22–31, 2026"},
+  {id:"h18",source:"curated",type:"hyrox",name:"HYROX Cologne",loc:"Cologne, Germany",continent:"Europe",regionGroup:"Western Europe",country:"Germany",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:4,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:50.94,lng:6.96,url:"https://hyrox.com/event/hyrox-cologne/",desc:"Cologne Messe (at FIBO fitness expo), Apr 16–19. Co-located with Europe's biggest fitness trade show — an immersive fitness weekend that goes well beyond the race itself.",date:"Apr 16–19, 2026"},
+  {id:"h19",source:"curated",type:"hyrox",name:"HYROX Stuttgart",loc:"Stuttgart, Germany",continent:"Europe",regionGroup:"Western Europe",country:"Germany",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:11,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:48.78,lng:9.18,url:"https://hyrox.com/find-my-race/",desc:"Stuttgart venue TBC, fall 2026. One of Germany's regular-season HYROX stops, drawing athletes from across the DACH region.",date:"Fall 2026"},
+  // ── Netherlands ──
+  {id:"h20",source:"curated",type:"hyrox",name:"HYROX Amsterdam",loc:"Amsterdam, Netherlands",continent:"Europe",regionGroup:"Western Europe",country:"Netherlands",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:1,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:52.37,lng:4.90,url:"https://hyrox.com/event/hyrox-amsterdam/",desc:"RAI Amsterdam, Jan 21–25. Five-day event opening the European season. Amsterdam draws a huge international field thanks to its central location and easy accessibility.",date:"Jan 21–25, 2026"},
+  {id:"h21",source:"curated",type:"hyrox",name:"HYROX Rotterdam",loc:"Rotterdam, Netherlands",continent:"Europe",regionGroup:"Western Europe",country:"Netherlands",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:4,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:51.92,lng:4.48,url:"https://hyrox.com/event/hyrox-rotterdam/",desc:"Rotterdam venue, Apr 2026. Dutch second event after Amsterdam — popular with Belgian and German athletes too given the central location.",date:"Apr 2026"},
+  {id:"h22",source:"curated",type:"hyrox",name:"HYROX Heerenveen",loc:"Heerenveen, Netherlands",continent:"Europe",regionGroup:"Western Europe",country:"Netherlands",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:5,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:52.96,lng:5.92,url:"https://hyrox.com/event/hyrox-heerenveen/",desc:"Thialf Arena (legendary speed skating venue), May 14–17. One of the best first-timer events in Europe — rarely sells out, iconic venue, excellent atmosphere.",date:"May 14–17, 2026"},
+  {id:"h23",source:"curated",type:"hyrox",name:"HYROX Maastricht",loc:"Maastricht, Netherlands",continent:"Europe",regionGroup:"Western Europe",country:"Netherlands",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:9,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:50.85,lng:5.69,url:"https://hyrox.com/find-my-race/",desc:"Maastricht venue TBC, Sep 2026. Southern Netherlands event drawing heavily from Belgium, Germany, and Luxembourg.",date:"Sep 2026"},
+  // ── France ──
+  {id:"h24",source:"curated",type:"hyrox",name:"HYROX Paris Grand Palais",loc:"Paris, France",continent:"Europe",regionGroup:"Western Europe",country:"France",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:4,year:2026,challenges:["HYROX","HYROX Worlds qualifier","bucket list"],lat:48.87,lng:2.31,url:"https://hyrox.com/event/hyrox-paris/",desc:"Grand Palais, Apr 23–27. HYROX inside one of the world's most iconic venues — five days at Paris's stunning Belle Époque exhibition hall. A genuine bucket list HYROX experience.",date:"Apr 23–27, 2026"},
+  {id:"h25",source:"curated",type:"hyrox",name:"HYROX Lyon",loc:"Lyon, France",continent:"Europe",regionGroup:"Western Europe",country:"France",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:5,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:45.76,lng:4.83,url:"https://hyrox.com/event/hyrox-lyon/",desc:"Lyon inaugural event, May 20–24. HYROX's debut in France's gastronomic capital — pair race day with the city's legendary restaurant scene.",date:"May 20–24, 2026"},
+  {id:"h26",source:"curated",type:"hyrox",name:"HYROX Toulouse",loc:"Toulouse, France",continent:"Europe",regionGroup:"Western Europe",country:"France",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:3,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:43.60,lng:1.44,url:"https://hyrox.com/event/hyrox-toulouse/",desc:"Toulouse, Mar 2026 (expanded to 4 days for 2026). Southwest France — good option for athletes in the Pyrenees region.",date:"Mar 2026"},
+  {id:"h27",source:"curated",type:"hyrox",name:"HYROX Bordeaux",loc:"Bordeaux, France",continent:"Europe",regionGroup:"Western Europe",country:"France",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:9,year:2026,challenges:["HYROX","HYROX Worlds qualifier","runcation"],lat:44.84,lng:-0.58,url:"https://hyrox.com/find-my-race/",desc:"Bordeaux venue TBC, Sep 2026. Wine capital of the world as your race backdrop — pair HYROX with the Grand Cru châteaux of the Médoc.",date:"Sep 2026"},
+  // ── Spain ──
+  {id:"h28",source:"curated",type:"hyrox",name:"HYROX Malaga",loc:"Malaga, Spain",continent:"Europe",regionGroup:"Western Europe",country:"Spain",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:4,year:2026,challenges:["HYROX","HYROX Worlds qualifier","runcation"],lat:36.72,lng:-4.42,url:"https://hyrox.com/event/hyrox-malaga/",desc:"Apr 2026. Race in the Andalusian sun and recover on the Costa del Sol — one of HYROX's most popular runcation events. Leapmotor sponsorship in 2026.",date:"Apr 2026"},
+  {id:"h29",source:"curated",type:"hyrox",name:"HYROX Barcelona",loc:"Barcelona, Spain",continent:"Europe",regionGroup:"Western Europe",country:"Spain",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:5,year:2026,challenges:["HYROX","HYROX Worlds qualifier","runcation"],lat:41.39,lng:2.15,url:"https://hyrox.com/event/hyrox-barcelona/",desc:"Fira de Barcelona, May 2026 (4 days). One of Europe's top fitness cities and a world-class travel destination — HYROX Barcelona is consistently one of the most popular events on the calendar.",date:"May 2026"},
+  {id:"h30",source:"curated",type:"hyrox",name:"HYROX Valencia",loc:"Valencia, Spain",continent:"Europe",regionGroup:"Western Europe",country:"Spain",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:10,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:39.47,lng:-0.38,url:"https://hyrox.com/find-my-race/",desc:"Valencia venue TBC, Oct 2026. Pair with the Valencia Half Marathon (same city, same month) for the ultimate fitness runcation weekend.",date:"Oct 2026"},
+  {id:"h31",source:"curated",type:"hyrox",name:"HYROX Tenerife",loc:"Tenerife, Spain",continent:"Europe",regionGroup:"Western Europe",country:"Spain",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:9,year:2026,challenges:["HYROX","HYROX Worlds qualifier","runcation"],lat:28.29,lng:-16.62,url:"https://hyrox.com/find-my-race/",desc:"Tenerife venue TBC, Sep 2026. Canary Islands debut — an extraordinary runcation destination combining HYROX with beaches, hiking, and year-round warm weather.",date:"Sep 2026"},
+  // ── World Championship ──
+  {id:"h32",prereq:"hyrox-worlds-qualify",source:"curated",type:"hyrox",name:"PUMA HYROX World Championships",loc:"Stockholm, Sweden",continent:"Europe",regionGroup:"Northern Europe",country:"Sweden",dist:"HYROX",terrain:"Indoor",intensity:"Hard",month:6,year:2026,challenges:["HYROX","HYROX World Championship","bucket list"],lat:59.37,lng:18.00,url:"https://hyrox.com/event/puma-hyrox-world-championships-stockholm/",desc:"Strawberry Arena, Jun 18–21. The pinnacle of HYROX — only the top 0.5% of global athletes qualify. Over 1,000,000 HYROX athletes competed in the 2025/26 season to earn a spot here. Elite 15, Pro, Age Group, Doubles, and Relay divisions.",date:"Jun 18–21, 2026"},
+  // ── Other Europe ──
+  {id:"h33",source:"curated",type:"hyrox",name:"HYROX Copenhagen",loc:"Copenhagen, Denmark",continent:"Europe",regionGroup:"Northern Europe",country:"Denmark",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:5,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:55.68,lng:12.57,url:"https://hyrox.com/find-my-race/",desc:"Copenhagen venue TBC, May 2026. Perfect to stack with the CPH Half Marathon (Sep 20) for a complete Copenhagen fitness weekend across the season.",date:"May 2026"},
+  {id:"h34",source:"curated",type:"hyrox",name:"HYROX Helsinki",loc:"Helsinki, Finland",continent:"Europe",regionGroup:"Northern Europe",country:"Finland",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:5,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:60.17,lng:24.94,url:"https://hyrox.com/event/hyrox-helsinki/",desc:"Messukeskus Helsinki, May 9–10. HYROX's Finland debut — two days at the country's premier exhibition venue. Compact, well-organized, great for first-timers.",date:"May 9–10, 2026"},
+  {id:"h35",source:"curated",type:"hyrox",name:"HYROX Warsaw",loc:"Warsaw, Poland",continent:"Europe",regionGroup:"Eastern Europe",country:"Poland",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:4,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:52.23,lng:21.01,url:"https://hyrox.com/event/hyrox-warsaw/",desc:"PGE Narodowy (National Stadium), Apr 2026. Elite 15 climax event — held in Poland's iconic 60,000-seat national stadium. One of the most dramatic HYROX venues anywhere.",date:"Apr 2026"},
+  {id:"h36",source:"curated",type:"hyrox",name:"HYROX Vienna",loc:"Vienna, Austria",continent:"Europe",regionGroup:"Western Europe",country:"Austria",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:5,year:2026,challenges:["HYROX","HYROX Worlds qualifier","runcation"],lat:48.21,lng:16.37,url:"https://hyrox.com/find-my-race/",desc:"Vienna venue TBC, May 2026. The City of Music as your race backdrop — HYROX Vienna is perfect for a European cultural city break combined with competition.",date:"May 2026"},
+  {id:"h37",source:"curated",type:"hyrox",name:"HYROX Dublin",loc:"Dublin, Ireland",continent:"Europe",regionGroup:"British Isles",country:"Ireland",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:11,year:2026,challenges:["HYROX","HYROX Worlds qualifier","runcation"],lat:53.35,lng:-6.26,url:"https://hyrox.com/find-my-race/",desc:"Dublin venue TBC, Nov 2026. Ireland's flagship HYROX event — a brilliant runcation pairing with one of Europe's most sociable cities.",date:"Nov 2026"},
+  {id:"h38",source:"curated",type:"hyrox",name:"HYROX Rimini",loc:"Rimini, Italy",continent:"Europe",regionGroup:"Southern Europe",country:"Italy",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:5,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:44.06,lng:12.57,url:"https://hyrox.com/event/hyrox-rimini/",desc:"RIMINIWELLNESS expo, May 2026. Co-located with Italy's biggest fitness expo — a week-long fitness immersion with HYROX at the center. Adriatic coast location is a bonus.",date:"May 2026"},
+  {id:"h39",source:"curated",type:"hyrox",name:"HYROX Verona",loc:"Verona, Italy",continent:"Europe",regionGroup:"Southern Europe",country:"Italy",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:10,year:2026,challenges:["HYROX","HYROX Worlds qualifier","runcation"],lat:45.44,lng:10.99,url:"https://hyrox.com/find-my-race/",desc:"Verona Expo, Oct/Nov 2026. Stack with the Romeo & Giulietta Half Marathon (Feb 2027) for a complete Verona fitness destination — HYROX in autumn, half in winter.",date:"Oct/Nov 2026"},
+  {id:"h40",source:"curated",type:"hyrox",name:"HYROX Lisbon",loc:"Lisbon, Portugal",continent:"Europe",regionGroup:"Western Europe",country:"Portugal",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:5,year:2026,challenges:["HYROX","HYROX Worlds qualifier","runcation"],lat:38.72,lng:-9.14,url:"https://hyrox.com/event/hyrox-lisbon/",desc:"Lisbon venue TBC, May 1–3. Stack with the EDP Lisbon Half Marathon (Mar 2027) for the ultimate Lisbon running-and-fitness trip. Portugal's sunny spring weather makes this a top runcation.",date:"May 1–3, 2026"},
+  {id:"h41",source:"curated",type:"hyrox",name:"HYROX Istanbul",loc:"Istanbul, Turkey",continent:"Europe",regionGroup:"Western Europe",country:"Turkey",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:8,year:2026,challenges:["HYROX","HYROX Worlds qualifier","runcation"],lat:41.01,lng:28.98,url:"https://hyrox.com/find-my-race/",desc:"Istanbul venue TBC, Aug 2026. HYROX's gateway between Europe and Asia — one of the most extraordinary city destinations on the HYROX calendar.",date:"Aug 2026"},
+  {id:"h42",source:"curated",type:"hyrox",name:"HYROX Riga",loc:"Riga, Latvia",continent:"Europe",regionGroup:"Northern Europe",country:"Latvia",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:5,year:2026,challenges:["HYROX","HYROX Worlds qualifier"],lat:56.95,lng:24.11,url:"https://hyrox.com/event/hyrox-riga/",desc:"International Exhibition Center, May 30–31. Designated as a Double World Championship Qualifier — athletes can defer their qualifying slot to the 2027 Worlds. Rarely sells out. Excellent value first HYROX.",date:"May 30–31, 2026"},
+  // ── Asia ──
+  {id:"h43",source:"curated",type:"hyrox",name:"HYROX Hong Kong",loc:"Hong Kong",continent:"Asia",regionGroup:"East Asia",country:"Hong Kong",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:5,year:2026,challenges:["HYROX","HYROX Worlds qualifier","7 Continents"],lat:22.31,lng:114.17,url:"https://hyrox.com/event/hyrox-hong-kong/",desc:"AsiaWorld-Expo, May 8–10. One of HYROX's most established Asian events — compact, well-organized, popular with first-timers. Count toward your 7 Continents challenge.",date:"May 8–10, 2026"},
+  {id:"h44",source:"curated",type:"hyrox",name:"HYROX Incheon",loc:"Incheon, South Korea",continent:"Asia",regionGroup:"East Asia",country:"South Korea",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:5,year:2026,challenges:["HYROX","HYROX Worlds qualifier","7 Continents"],lat:37.46,lng:126.71,url:"https://hyrox.com/event/hyrox-incheon/",desc:"KINTEX Convention Center, May 2026. Three days in Seoul's gateway city — pair with a few days exploring Seoul for a world-class fitness runcation.",date:"May 2026"},
+  {id:"h45",source:"curated",type:"hyrox",name:"HYROX APAC Regional Championships",loc:"Brisbane, Australia",continent:"Oceania",regionGroup:"Australia",country:"Australia",dist:"HYROX",terrain:"Indoor",intensity:"Hard",month:4,year:2026,challenges:["HYROX","HYROX Worlds qualifier","HYROX Regional Championship","7 Continents"],lat:-27.47,lng:153.02,url:"https://hyrox.com/event/hyrox-apac-regional-championships-brisbane/",desc:"Brisbane Convention & Exhibition Centre, Apr 9–13. HYROX APAC Regional Championships — Australia's biggest HYROX event, where Regional Champs winners qualify for the World Championship Elite 15.",date:"Apr 9–13, 2026"},
+  {id:"h46",source:"curated",type:"hyrox",name:"HYROX Sydney",loc:"Sydney, Australia",continent:"Oceania",regionGroup:"Australia",country:"Australia",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:7,year:2026,challenges:["HYROX","HYROX Worlds qualifier","7 Continents"],lat:-33.87,lng:151.21,url:"https://hyrox.com/event/hyrox-sydney/",desc:"Sydney ICC, Jul 2026. Speed, strength, and grit in Australia's iconic harbour city. Growing rapidly — pair with the TCS Sydney Marathon (also an Abbott WMM) for the ultimate Sydney runcation.",date:"Jul 2026"},
+  {id:"h47",source:"curated",type:"hyrox",name:"HYROX Singapore",loc:"Singapore",continent:"Asia",regionGroup:"Southeast Asia",country:"Singapore",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:6,year:2026,challenges:["HYROX","HYROX Worlds qualifier","7 Continents"],lat:1.29,lng:103.85,url:"https://hyrox.com/find-my-race/",desc:"Singapore venue TBC, Jun 2026. South-East Asia's flagship HYROX event — immaculate organization, international field, and Singapore's world-class hospitality.",date:"Jun 2026"},
+  {id:"h48",source:"curated",type:"hyrox",name:"HYROX New Delhi",loc:"New Delhi, India",continent:"Asia",regionGroup:"South Asia",country:"India",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:7,year:2026,challenges:["HYROX","HYROX Worlds qualifier","7 Continents"],lat:28.61,lng:77.21,url:"https://hyrox.com/find-my-race/",desc:"New Delhi venue TBC, Jul 2026. HYROX's rapid expansion into India — one of the fastest-growing HYROX markets. Note: India requires an e-Visa for most Western passport holders (3–5 days to process).",date:"Jul 2026"},
+  {id:"h49",source:"curated",type:"hyrox",name:"HYROX Johannesburg",loc:"Johannesburg, South Africa",continent:"Africa",regionGroup:"Southern Africa",country:"South Africa",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:5,year:2026,challenges:["HYROX","HYROX Worlds qualifier","7 Continents"],lat:-26.20,lng:28.04,url:"https://hyrox.com/event/hyrox-johannesburg/",desc:"Virgin Active HYROX Johannesburg, May 30–31. Africa's flagship HYROX event — one of the few races that counts toward your 7 Continents challenge on the African continent.",date:"May 30–31, 2026"},
+  {id:"h50",source:"curated",type:"hyrox",name:"HYROX Cape Town",loc:"Cape Town, South Africa",continent:"Africa",regionGroup:"Southern Africa",country:"South Africa",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:8,year:2026,challenges:["HYROX","HYROX Worlds qualifier","7 Continents","runcation"],lat:-33.93,lng:18.42,url:"https://hyrox.com/find-my-race/",desc:"Cape Town venue TBC, Aug 2026. One of the world's most beautiful cities as your race destination. Stack with the Cape Town Marathon for a spectacular African runcation.",date:"Aug 2026"},
+  // ── South America ──
+  {id:"h51",source:"curated",type:"hyrox",name:"HYROX São Paulo",loc:"São Paulo, Brazil",continent:"South America",regionGroup:"South America",country:"Brazil",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:4,year:2026,challenges:["HYROX","HYROX Worlds qualifier","7 Continents"],lat:-23.55,lng:-46.63,url:"https://hyrox.com/event/hyrox-sao-paulo/",desc:"São Paulo venue, Apr 2026. South America's largest HYROX event — counts toward your 7 Continents challenge. Brazil's booming fitness culture makes this a high-energy event.",date:"Apr 2026"},
+  {id:"h52",source:"curated",type:"hyrox",name:"HYROX Buenos Aires",loc:"Buenos Aires, Argentina",continent:"South America",regionGroup:"South America",country:"Argentina",dist:"HYROX",terrain:"Indoor",intensity:"Moderate",month:6,year:2026,challenges:["HYROX","HYROX Worlds qualifier","7 Continents"],lat:-34.60,lng:-58.38,url:"https://hyrox.com/event/hyrox-buenos-aires/",desc:"Jun 13, 2026. New 2026 addition — HYROX's debut in Argentina. Designated as a double qualifier event (can defer slot to 2027 Worlds). A final-chance qualifier before the 2026 World Championships.",date:"Jun 13, 2026"},
+];
+
+// Merge HYROX into CURATED pool for filtering
+// ══════════════════════════════════════════════════
+// EXPANDED GLOBAL RUNNING RACES
+// Broad coverage: USA regional icons, World Marathon
+// Majors, Asia, Oceania, Africa, South America,
+// more Europe, trail classics
+// ══════════════════════════════════════════════════
+const EXTRA_RACES = [
+  // ── USA — Midwest & South ──
+  {id:"e1",source:"curated",name:"Bank of America Chicago Half Marathon",loc:"Chicago, IL",continent:"North America",regionGroup:"Midwest US",country:"US",usState:"IL",dist:"Half",terrain:"Road",intensity:"Easy",month:9,year:2026,challenges:["50 States Half","bucket list","PR course"],lat:41.78,lng:-87.58,url:"https://www.chicagohalfmarathon.com",desc:"Starts in historic Jackson Park, runs through Hyde Park, and finishes spectacularly along Lake Shore Drive with Lake Michigan views. One of the most scenic urban halfs in America.",date:"Sep 2026"},
+  {id:"e2",source:"curated",name:"Rock 'n' Roll Nashville Half",loc:"Nashville, TN",continent:"North America",regionGroup:"Southeast US",country:"US",usState:"TN",dist:"Half",terrain:"Road",intensity:"Moderate",month:4,year:2026,challenges:["50 States Half","bucket list"],lat:36.16,lng:-86.78,url:"https://www.runrocknroll.com/nashville",desc:"Tour of Music City past Broadway, Music Row, The Gulch, and Honky Tonk Highway with live bands every mile. The most musically immersive race in America.",date:"Apr 2026"},
+  {id:"e3",source:"curated",name:"Gasparilla Half Marathon",loc:"Tampa, FL",continent:"North America",regionGroup:"Southeast US",country:"US",usState:"FL",dist:"Half",terrain:"Road",intensity:"Easy",month:2,year:2027,challenges:["50 States Half"],lat:27.95,lng:-82.46,url:"https://www.gasparilladistanceclassic.com",desc:"Pirate-themed race with a massive festival atmosphere along Bayshore Boulevard — the longest continuous sidewalk in the world. Tampa's biggest race weekend.",date:"Feb 2027"},
+  {id:"e4",source:"curated",name:"Austin Half Marathon",loc:"Austin, TX",continent:"North America",regionGroup:"West US",country:"US",usState:"TX",dist:"Half",terrain:"Road",intensity:"Moderate",month:2,year:2027,challenges:["50 States Half"],lat:30.27,lng:-97.74,url:"https://www.3m-halfmarathon.com",desc:"3M Half Marathon — point-to-point course with a 500-ft net descent through North Austin neighborhoods. One of the fastest PR courses in Texas.",date:"Feb 2027"},
+  {id:"e5",source:"curated",name:"Urban Bourbon Half Marathon",loc:"Louisville, KY",continent:"North America",regionGroup:"Southeast US",country:"US",usState:"KY",dist:"Half",terrain:"Road",intensity:"Moderate",month:10,year:2026,challenges:["50 States Half","bucket list","runcation"],lat:38.25,lng:-85.76,url:"https://www.urbanbourbonhalf.com",desc:"Run through Louisville's Bourbon District finishing near Churchill Downs — and yes, bourbon tasting is part of the finish line experience. RaceRaves top pick for Kentucky.",date:"Oct 2026"},
+  {id:"e6",source:"curated",name:"Shamrock Half Marathon",loc:"Virginia Beach, VA",continent:"North America",regionGroup:"Southeast US",country:"US",usState:"VA",dist:"Half",terrain:"Road",intensity:"Easy",month:3,year:2027,challenges:["50 States Half"],lat:36.85,lng:-76.01,url:"https://www.shamrockmarathon.com",desc:"54th year in 2026 — course passes Fort Story and Cape Henry Lighthouse and finishes on the Virginia Beach boardwalk at the King Neptune statue. St. Patrick's Day beach party awaits.",date:"Mar 2027"},
+  {id:"e7",source:"curated",name:"Pittsburgh Half Marathon",loc:"Pittsburgh, PA",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"PA",dist:"Half",terrain:"Road",intensity:"Moderate",month:5,year:2026,challenges:["50 States Half"],lat:40.44,lng:-79.98,url:"https://www.pittsburghmarathon.com",desc:"Crosses the iconic 'City of Bridges' with views of the steel city skyline and three rivers. Part of the Dick's Sporting Goods Pittsburgh Marathon Weekend.",date:"May 2026"},
+  {id:"e8",source:"curated",name:"Chicago Marathon",loc:"Chicago, IL",continent:"North America",regionGroup:"Midwest US",country:"US",usState:"IL",dist:"Half",terrain:"Road",intensity:"Moderate",month:10,year:2026,challenges:["Abbott WMM","WMM Six Star","WMM Seven Star","50 States","7 Continents","bucket list"],lat:41.88,lng:-87.63,url:"https://www.chicagomarathon.com",desc:"Abbott World Marathon Major through all 29 Chicago neighborhoods. Flat, fast, and world-record eligible. One of the six original WMM races required for the Six Star medal.",date:"Oct 11, 2026"},
+  {id:"e9",source:"curated",name:"Boston Marathon",loc:"Boston, MA",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"MA",dist:"Half",terrain:"Road",intensity:"Hard",month:4,year:2027,challenges:["Abbott WMM","WMM Six Star","WMM Seven Star","bucket list"],prereq:"boston-bq",lat:42.35,lng:-71.08,url:"https://www.baa.org/races/boston-marathon",desc:"The world's oldest annual marathon (1897). Requires a BQ time or charity entry — you cannot simply register. Run point-to-point from Hopkinton, surviving Heartbreak Hill at mile 20. The most prestigious marathon finish in running.",date:"Apr 2027"},
+  // ── USA — West Coast ──
+  {id:"e10",source:"curated",name:"San Francisco Half Marathon",loc:"San Francisco, CA",continent:"North America",regionGroup:"West US",country:"US",usState:"CA",dist:"Half",terrain:"Road",intensity:"Hard",month:7,year:2026,challenges:["50 States Half","bucket list"],lat:37.77,lng:-122.42,url:"https://www.thesfmarathon.com",desc:"Crosses the Golden Gate Bridge — one of the most iconic race moments in US running. Hilly San Francisco course with Bay views. July fog keeps it cool.",date:"Jul 2026"},
+  {id:"e11",source:"curated",name:"Bay to Breakers",loc:"San Francisco, CA",continent:"North America",regionGroup:"West US",country:"US",usState:"CA",dist:"5–10 mi",terrain:"Road",intensity:"Moderate",month:5,year:2026,challenges:["bucket list"],lat:37.80,lng:-122.40,url:"https://www.baytobreakers.com",desc:"The world's longest consecutively-run foot race (since 1912). 12K through SF from the Embarcadero to Ocean Beach. Known for outrageous costumes — the 'Mardi Gras of the West.'",date:"May 17, 2026"},
+  {id:"e12",source:"curated",name:"Rock 'n' Roll Seattle Half",loc:"Seattle, WA",continent:"North America",regionGroup:"West US",country:"US",usState:"WA",dist:"Half",terrain:"Road",intensity:"Moderate",month:6,year:2026,challenges:["50 States Half"],lat:47.61,lng:-122.34,url:"https://www.runrocknroll.com/seattle",desc:"Through Seattle neighborhoods with Elliott Bay and Olympic Mountain views. Live music at every mile. Late June means long Pacific Northwest daylight.",date:"Jun 2026"},
+  {id:"e13",source:"curated",name:"Portland Half Marathon",loc:"Portland, OR",continent:"North America",regionGroup:"West US",country:"US",usState:"OR",dist:"Half",terrain:"Road",intensity:"Easy",month:10,year:2026,challenges:["50 States Half","PR course"],lat:45.52,lng:-122.68,url:"https://www.portlandmarathon.com",desc:"Scenic course along the Willamette River through Portland's neighborhoods. Renowned for crowd support and the finish in Tom McCall Waterfront Park. Ideal fall PR conditions.",date:"Oct 2026"},
+  {id:"e14",source:"curated",name:"Zion Half Marathon",loc:"Springdale, UT",continent:"North America",regionGroup:"West US",country:"US",usState:"UT",dist:"Half",terrain:"Road",intensity:"Moderate",month:2,year:2027,challenges:["Vacation Races","National Parks","50 States Half","bucket list"],lat:37.20,lng:-113.00,url:"https://www.vacationraces.com/zion",desc:"Sunrise 13.1 miles along the Virgin River with 360° views of Zion Canyon's Navajo Sandstone cliffs. Rated the top half in Utah on RaceRaves. Ends in the tiny town of Springdale at Zion's south entrance.",date:"Feb 28, 2027"},
+  {id:"e15",source:"curated",name:"Yosemite Half Marathon",loc:"Bass Lake, CA",continent:"North America",regionGroup:"West US",country:"US",usState:"CA",dist:"Half",terrain:"Mixed",intensity:"Moderate",month:5,year:2026,challenges:["Vacation Races","National Parks","50 States Half","runcation"],lat:37.32,lng:-119.57,url:"https://www.vacationraces.com/yosemite",desc:"Mixed dirt and road course in the foothills near Yosemite National Park. Rated 4.4 stars. The ideal runcation pairing with a few days hiking in Yosemite Valley.",date:"May 9, 2026"},
+  // ── More Europe ──
+  {id:"e16",source:"curated",name:"Paris Half Marathon",loc:"Paris, France",continent:"Europe",regionGroup:"Western Europe",country:"France",dist:"Half",terrain:"Road",intensity:"Easy",month:3,year:2027,challenges:["bucket list","7 Continents","25 Countries","100 Half Marathons","PR course"],lat:48.87,lng:2.35,url:"https://www.semiparis.com",desc:"Passes the Château de Vincennes and Bois de Boulogne with Paris as your backdrop. Fast, flat, and massively popular — over 40,000 runners. Spring Paris is incomparable.",date:"Mar 2027"},
+  {id:"e17",source:"curated",name:"Amsterdam Half Marathon",loc:"Amsterdam, Netherlands",continent:"Europe",regionGroup:"Western Europe",country:"Netherlands",dist:"Half",terrain:"Road",intensity:"Easy",month:10,year:2026,challenges:["bucket list","7 Continents","25 Countries","100 Half Marathons","PR course"],lat:52.37,lng:4.90,url:"https://www.tcsamstelgoldrun.nl",desc:"Runs the biggest half marathon of the Netherlands through iconic canals, lively streets, and finishes in the historic Olympic Stadium. Flat, fast, and utterly beautiful.",date:"Oct 2026"},
+  {id:"e18",source:"curated",name:"Vienna City Half Marathon",loc:"Vienna, Austria",continent:"Europe",regionGroup:"Western Europe",country:"Austria",dist:"Half",terrain:"Road",intensity:"Easy",month:4,year:2026,challenges:["bucket list","7 Continents","25 Countries","100 Half Marathons","PR course"],lat:48.21,lng:16.37,url:"https://www.viennacitymarathon.at",desc:"Runs through Vienna's UNESCO-listed historic center past the Opera House, Stephansdom, Hofburg Palace, and Ringstrasse. One of the most architecturally stunning half marathon courses in the world.",date:"Apr 2026"},
+  {id:"e19",source:"curated",name:"Stockholm Half Marathon",loc:"Stockholm, Sweden",continent:"Europe",regionGroup:"Northern Europe",country:"Sweden",dist:"Half",terrain:"Road",intensity:"Easy",month:9,year:2026,challenges:["bucket list","7 Continents","25 Countries","100 Half Marathons"],lat:59.33,lng:18.07,url:"https://www.stockholmhalfmarathon.se",desc:"Through Stockholm's beautiful islands and waterways past the Royal Palace, Djurgården, and Gamla Stan (Old Town). Runs in September when the city is at its autumn finest.",date:"Sep 2026"},
+  {id:"e20",source:"curated",name:"Athens Classic Half Marathon",loc:"Athens, Greece",continent:"Europe",regionGroup:"Southern Europe",country:"Greece",dist:"Half",terrain:"Road",intensity:"Moderate",month:11,year:2026,challenges:["bucket list","7 Continents","25 Countries"],lat:37.98,lng:23.73,url:"https://www.athensclassicmarathon.gr",desc:"The authentic original route from Marathon to Athens — the same path as the legendary first marathon runner Pheidippides. Part of the Athens Classic Marathon weekend. A deeply historic race.",date:"Nov 2026"},
+  {id:"e21",source:"curated",name:"Midnight Sun Marathon",loc:"Tromsø, Norway",continent:"Europe",regionGroup:"Northern Europe",country:"Norway",dist:"Half",terrain:"Road",intensity:"Moderate",month:6,year:2026,challenges:["bucket list","7 Continents","25 Countries","runcation"],lat:69.65,lng:18.96,url:"https://www.msm.no",desc:"Race at midnight in continuous daylight inside the Arctic Circle. One of the most extraordinary race experiences on earth — run a half marathon at midnight with the sun still high in the sky.",date:"Jun 2026"},
+  {id:"e22",source:"curated",name:"Douro Valley Wine Region Half",loc:"Porto, Portugal",continent:"Europe",regionGroup:"Western Europe",country:"Portugal",dist:"Half",terrain:"Trail",intensity:"Moderate",month:9,year:2026,challenges:["bucket list","7 Continents","25 Countries","runcation"],lat:41.15,lng:-7.79,url:"https://www.dourohalfmarathon.com",desc:"One of the world's most breathtaking landscapes — run through terraced vineyards above the Douro River in one of the great wine regions of the world. Scenic, challenging, unforgettable.",date:"Sep 2026"},
+  {id:"e23",source:"curated",name:"Jerusalem Half Marathon",loc:"Jerusalem, Israel",continent:"Asia",regionGroup:"Middle East",country:"Israel",dist:"Half",terrain:"Road",intensity:"Hard",month:3,year:2027,challenges:["bucket list","7 Continents","25 Countries"],lat:31.77,lng:35.22,url:"https://www.jerusalem-marathon.com",desc:"Through the ancient Old City, past the Western Wall, Jaffa Gate, and Mount of Olives. No race combines history and spirituality like Jerusalem — hilly, emotional, extraordinary.",date:"Mar 2027"},
+  // ── World Marathon Majors ──
+  {id:"e24",source:"curated",name:"TCS London Marathon",loc:"London, England",continent:"Europe",regionGroup:"British Isles",country:"England",dist:"Half",terrain:"Road",intensity:"Moderate",month:4,year:2027,challenges:["Abbott WMM","WMM Six Star","WMM Seven Star","bucket list","7 Continents"],prereq:"london-lottery",lat:51.50,lng:-0.12,url:"https://www.londonmarathonevents.co.uk",desc:"1,133,813 applications for the 2026 race — the most oversubscribed marathon on earth. Past Tower Bridge, Big Ben, Buckingham Palace. Entry via ballot (under 3% odds), Good for Age, charity, or international tour. Unrivaled crowd support.",date:"Apr 2027"},
+  {id:"e25",source:"curated",name:"BMW Berlin Marathon",loc:"Berlin, Germany",continent:"Europe",regionGroup:"Western Europe",country:"Germany",dist:"Half",terrain:"Road",intensity:"Easy",month:9,year:2026,challenges:["Abbott WMM","WMM Six Star","WMM Seven Star","bucket list","PR course","world record course"],prereq:"berlin-lottery",lat:52.52,lng:13.38,url:"https://www.bmw-berlin-marathon.com",desc:"Where marathon world records go to die — 8 of the last 9 men's world records set here. Flat, fast, finishing through the Brandenburg Gate. The best PR marathon in the world. Lottery entry via SCC Events; time qualifiers and charity places also available.",date:"Sep 27, 2026"},
+  {id:"e26",source:"curated",name:"TCS New York City Marathon",loc:"New York, NY",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"NY",dist:"Half",terrain:"Road",intensity:"Moderate",month:11,year:2026,challenges:["Abbott WMM","WMM Six Star","WMM Seven Star","NYRR 9+1","bucket list","7 Continents"],prereq:"nyc-marathon-entry",lat:40.78,lng:-73.97,url:"https://www.nyrr.org/tcsnycmarathon",desc:"World's largest marathon — 50,000+ runners through all 5 boroughs. Four entry paths: general lottery (~11% odds, 240,000 applicants), NYRR 9+1 (most reliable for local runners), time qualification, or charity. The Central Park finish is unforgettable.",date:"Nov 1, 2026"},
+  {id:"e27",source:"curated",name:"TCS Sydney Marathon",loc:"Sydney, Australia",continent:"Oceania",regionGroup:"Australia",country:"Australia",dist:"Half",terrain:"Road",intensity:"Moderate",month:8,year:2026,challenges:["Abbott WMM","WMM Seven Star","bucket list","7 Continents"],prereq:"lottery-only",lat:-33.87,lng:151.21,url:"https://www.sydneymarathon.com",desc:"The newest Abbott World Marathon Major (from 2025) — required for the Seven Star medal. Sydney Harbour Bridge finish, past the Opera House. Ballot entry — check sydneymarathon.com for lottery opening dates. Fastest-growing Major.",date:"Aug 30, 2026"},
+  {id:"e28",source:"curated",name:"Tokyo Marathon",loc:"Tokyo, Japan",continent:"Asia",regionGroup:"East Asia",country:"Japan",dist:"Half",terrain:"Road",intensity:"Moderate",month:3,year:2027,challenges:["Abbott WMM","WMM Six Star","WMM Seven Star","bucket list","7 Continents"],prereq:"tokyo-lottery",lat:35.69,lng:139.69,url:"https://www.marathon.tokyo/en",desc:"The only Asian Abbott WMM — required for Six Star and Seven Star. 1.72 million spectators, immaculate Japanese organization. Lottery opens August 2026 for the 2027 race ($230 international entry fee). Charity places available from ~¥200,000 donation.",date:"Mar 2027"},
+  // ── Asia / Pacific ──
+  {id:"e29",source:"curated",name:"Seoul Half Marathon",loc:"Seoul, South Korea",continent:"Asia",regionGroup:"East Asia",country:"South Korea",dist:"Half",terrain:"Road",intensity:"Moderate",month:11,year:2026,challenges:["7 Continents","25 Countries","bucket list"],lat:37.57,lng:126.98,url:"https://www.seoulmarathon.org",desc:"Runs along the Han River and through downtown Seoul past Gwanghwamun Palace and the N Seoul Tower backdrop. Fall November temperatures make this an excellent PR course.",date:"Nov 2026"},
+  {id:"e30",source:"curated",name:"Singapore Half Marathon",loc:"Singapore",continent:"Asia",regionGroup:"Southeast Asia",country:"Singapore",dist:"Half",terrain:"Road",intensity:"Moderate",month:12,year:2026,challenges:["7 Continents","25 Countries","bucket list","runcation"],lat:1.29,lng:103.85,url:"https://www.singaporemarathon.com",desc:"Standard Chartered Singapore Marathon — past Marina Bay Sands, Gardens by the Bay, and the gleaming city skyline. One of Asia's most prestigious and best-organized major races.",date:"Dec 2026"},
+  {id:"e32",source:"curated",name:"Mumbai Half Marathon",loc:"Mumbai, India",continent:"Asia",regionGroup:"South Asia",country:"India",dist:"Half",terrain:"Road",intensity:"Moderate",month:1,year:2027,challenges:["7 Continents","25 Countries","bucket list"],lat:19.08,lng:72.88,url:"https://www.tatamumaithalf marathon.com",desc:"Tata Mumbai Half Marathon — one of Asia's largest running events with 65,000+ participants. Along Marine Drive, past the Gateway of India and the iconic seafront of Bollywood's city.",date:"Jan 2027"},
+  {id:"e33",source:"curated",name:"Angkor Wat Half Marathon",loc:"Siem Reap, Cambodia",continent:"Asia",regionGroup:"Southeast Asia",country:"Cambodia",dist:"Half",terrain:"Road",intensity:"Moderate",month:12,year:2026,challenges:["bucket list","7 Continents","25 Countries","runcation"],lat:13.41,lng:103.87,url:"https://www.angkormarathon.org",desc:"Run past the ancient temples of Angkor Wat at sunrise — one of the most spiritually extraordinary race experiences in the world. UNESCO World Heritage Site as your race course.",date:"Dec 2026"},
+  // ── Africa ──
+  {id:"e34",source:"curated",name:"Cape Town Marathon",loc:"Cape Town, South Africa",continent:"Africa",regionGroup:"Southern Africa",country:"South Africa",dist:"Half",terrain:"Road",intensity:"Moderate",month:5,year:2026,challenges:["Abbott WMM","bucket list","7 Continents","25 Countries","runcation"],lat:-33.93,lng:18.42,url:"https://www.capetownmarathon.com",desc:"WMM candidate race — completing 2026 may earn a WMM star when Cape Town officially joins in 2027. Run with Table Mountain looming over Cape Town's spectacular waterfront. Ballot entry from 2026.",date:"May 24, 2026"},
+  {id:"e35",source:"curated",name:"Two Oceans Marathon Half",loc:"Cape Town, South Africa",continent:"Africa",regionGroup:"Southern Africa",country:"South Africa",dist:"Half",terrain:"Road",intensity:"Hard",month:4,year:2027,challenges:["bucket list","7 Continents","25 Countries"],lat:-34.05,lng:18.45,url:"https://www.twooceansmarathon.org.za",desc:"The 'world's most beautiful race' — 21km through the Cape Peninsula with Atlantic and Indian Ocean views and the famous Chapman's Peak section. Easter weekend tradition since 1970.",date:"Apr 2027"},
+  {id:"e36",source:"curated",name:"Kilimanjaro Half Marathon",loc:"Moshi, Tanzania",continent:"Africa",regionGroup:"East Africa",country:"Tanzania",dist:"Half",terrain:"Road",intensity:"Moderate",month:3,year:2027,challenges:["bucket list","7 Continents","25 Countries","runcation"],lat:-3.35,lng:37.33,url:"https://www.kilimanjaromarathon.com",desc:"Run in the shadow of Africa's highest peak — Mount Kilimanjaro as your backdrop. Race through coffee plantations and local Chagga villages. The ultimate African running runcation.",date:"Mar 2027"},
+  // ── South America ──
+  {id:"e37",source:"curated",name:"Buenos Aires Half Marathon",loc:"Buenos Aires, Argentina",continent:"South America",regionGroup:"South America",country:"Argentina",dist:"Half",terrain:"Road",intensity:"Easy",month:9,year:2026,challenges:["7 Continents","25 Countries","bucket list"],lat:-34.60,lng:-58.38,url:"https://www.maratonbuenosaires.com",desc:"Through the grand European-style boulevards of Buenos Aires — the Paris of South America. September spring temperatures are perfect for racing. One of South America's most prestigious events.",date:"Sep 2026"},
+  {id:"e38",source:"curated",name:"São Paulo Half Marathon",loc:"São Paulo, Brazil",continent:"South America",regionGroup:"South America",country:"Brazil",dist:"Half",terrain:"Road",intensity:"Moderate",month:5,year:2026,challenges:["7 Continents","25 Countries"],lat:-23.55,lng:-46.63,url:"https://www.maratonadecidade.com.br",desc:"One of South America's largest running events in the continent's biggest city. Runs through São Paulo's iconic Paulista Avenue. Brazil's passionate running culture makes this a party.",date:"May 2026"},
+  {id:"e39",source:"curated",name:"Santiago Half Marathon",loc:"Santiago, Chile",continent:"South America",regionGroup:"South America",country:"Chile",dist:"Half",terrain:"Road",intensity:"Easy",month:4,year:2026,challenges:["7 Continents","25 Countries"],lat:-33.45,lng:-70.67,url:"https://www.santiagomarathon.cl",desc:"Through Chile's capital with the Andes as a permanent backdrop. The high altitude (~1,700 ft) adds challenge; the mountain views add spectacle. Latin America's most spectator-friendly race.",date:"Apr 2026"},
+  {id:"e40",source:"curated",name:"Inca Trail Marathon & Half",loc:"Cusco, Peru",continent:"South America",regionGroup:"South America",country:"Peru",dist:"Half",terrain:"Trail",intensity:"Hard",month:5,year:2026,challenges:["bucket list","7 Continents","25 Countries","trail race","runcation"],prereq:"inca-trail-limited",lat:-13.52,lng:-71.98,url:"https://www.incatrailmarathon.com",desc:"Run the ancient Inca Trail to Machu Picchu at 14,000+ ft through cloud forest and Incan ruins. Government regulations strictly limit runners on the trail — register 12+ months in advance. One of the most extraordinary bucket list races on earth.",date:"May 2026"},
+  // ── Oceania ──
+  {id:"e41",source:"curated",name:"Auckland Half Marathon",loc:"Auckland, New Zealand",continent:"Oceania",regionGroup:"New Zealand",country:"New Zealand",dist:"Half",terrain:"Road",intensity:"Moderate",month:11,year:2026,challenges:["7 Continents","25 Countries","bucket list"],lat:-36.85,lng:174.76,url:"https://www.aucklandmarathon.co.nz",desc:"Across the iconic Auckland Harbour Bridge with views of the Waitemata Harbour and volcanic cone skyline. New Zealand's largest running event — fast course, passionate crowds.",date:"Nov 1, 2026"},
+  {id:"e42",source:"curated",name:"Gold Coast Half Marathon",loc:"Gold Coast, Australia",continent:"Oceania",regionGroup:"Australia",country:"Australia",dist:"Half",terrain:"Road",intensity:"Easy",month:7,year:2026,challenges:["7 Continents","25 Countries","50 States Half","PR course"],lat:-28.02,lng:153.40,url:"https://www.goldcoastmarathon.com.au",desc:"Flat, fast course along the Gold Coast Broadwater — consistently produces some of the fastest times in the Southern Hemisphere. July winter weather is ideal for racing.",date:"Jul 5, 2026"},
+  // ── More iconic trail ──
+  {id:"e43",source:"curated",name:"Mont Blanc Marathon",loc:"Chamonix, France",continent:"Europe",regionGroup:"Western Europe",country:"France",dist:"Half",terrain:"Trail",intensity:"Hard",month:6,year:2026,challenges:["bucket list","trail race","7 Continents","25 Countries"],lat:45.92,lng:6.87,url:"https://www.montblancmarathon.net",desc:"Trail marathon and half in the shadow of Mont Blanc — Europe's highest peak. Dramatic alpine scenery, serious elevation, and the soul of trail running in its spiritual home.",date:"Jun 2026"},
+  {id:"e44",source:"curated",name:"Comrades Marathon",loc:"Durban, South Africa",continent:"Africa",regionGroup:"Southern Africa",country:"South Africa",dist:"Half",terrain:"Road",intensity:"Hard",month:6,year:2026,challenges:["bucket list","7 Continents","25 Countries"],prereq:"comrades-proof",lat:-29.86,lng:31.02,url:"https://www.comrades.com",desc:"The world's oldest and largest ultra marathon (89km). All entrants must prove a recent certified marathon finish. Africa's most iconic endurance event — a national institution in South Africa with 25,000+ runners.",date:"Jun 2026"},
+  {id:"e31",source:"curated",name:"Great Wall of China Marathon",loc:"Huangyaguan, China",continent:"Asia",regionGroup:"East Asia",country:"China",dist:"Half",terrain:"Trail",intensity:"Hard",month:5,year:2026,challenges:["bucket list","7 Continents","25 Countries"],prereq:"great-wall-limited",lat:40.32,lng:117.58,url:"https://www.great-wall-marathon.com",desc:"Run on the actual Great Wall — 20,000 stone steps, spectacular mountain scenery. Entry is extremely limited and fills months in advance; register early or through an authorized tour operator. One of the most unique race courses on earth.",date:"May 2026"},
+  {id:"e45",source:"curated",name:"Midnight Marathon Reykjavik",loc:"Reykjavik, Iceland",continent:"Europe",regionGroup:"Northern Europe",country:"Iceland",dist:"Half",terrain:"Road",intensity:"Moderate",month:8,year:2026,challenges:["bucket list","7 Continents","25 Countries","runcation"],lat:64.13,lng:-21.82,url:"https://www.reykjavikmarathon.is",desc:"Race in Iceland's midnight sun along the Atlantic Coast. The aurora borealis is occasionally visible in late August. One of the most otherworldly race experiences in the world.",date:"Aug 2026"},
+];
+
+// ══════════════════════════════════════════════════
+// ULTRA MARATHON RACES
+// type:"ultra", dist: "50K" | "100K" | "100mi"
+// ══════════════════════════════════════════════════
+const ULTRA_RACES = [
+  // ── Iconic 100-milers ──
+  {id:"u1",source:"curated",type:"ultra",name:"Western States Endurance Run",loc:"Auburn, CA",continent:"North America",regionGroup:"West US",country:"US",usState:"CA",dist:"100mi",terrain:"Trail",intensity:"Hard",month:6,year:2027,challenges:["UTMB World Series","bucket list","trail race"],prereq:"western-states-lottery",lat:38.89,lng:-121.08,url:"https://www.wser.org",desc:"The oldest and most prestigious 100-mile trail race in the world (1974). 18,000 ft of climbing through the Sierra Nevada from Squaw Valley to Auburn. Fewer than 400 lottery spots — one of the hardest race entries in endurance sports.",date:"Jun 2027"},
+  {id:"u2",source:"curated",type:"ultra",name:"Leadville Trail 100 Run",loc:"Leadville, CO",continent:"North America",regionGroup:"West US",country:"US",usState:"CO",dist:"100mi",terrain:"Trail",intensity:"Hard",month:8,year:2026,challenges:["bucket list","trail race"],prereq:"leadville-qualify",lat:39.25,lng:-106.29,url:"https://www.leadvilleraceseries.com/run/leadvilletrail100run/",desc:"'The Race Across the Sky' — 100 miles above 10,000 ft with a 12,600 ft high point. Through the Colorado Rockies with a 30-hour cutoff. One of the most famous 100s in North America. Entry by lottery or qualifier event.",date:"Aug 2026"},
+  {id:"u3",source:"curated",type:"ultra",name:"Hardrock 100",loc:"Silverton, CO",continent:"North America",regionGroup:"West US",country:"US",usState:"CO",dist:"100mi",terrain:"Trail",intensity:"Hard",month:7,year:2026,challenges:["bucket list","trail race"],prereq:"hardrock-lottery",lat:37.81,lng:-107.66,url:"https://hardrock100.com",desc:"100 miles through the San Juan Mountains with 33,000 ft of gain and a 48-hour cutoff. Considered the hardest 100-miler in the US — most entrants DNF on their first attempt. Weighted lottery favors those who've tried before.",date:"Jul 2026"},
+  {id:"u4",source:"curated",type:"ultra",name:"HOKA UTMB Mont-Blanc",loc:"Chamonix, France",continent:"Europe",regionGroup:"Western Europe",country:"France",dist:"100mi",terrain:"Trail",intensity:"Hard",month:8,year:2026,challenges:["UTMB World Series","bucket list","trail race","7 Continents"],prereq:"utmb-stones",lat:45.92,lng:6.87,url:"https://utmb.world",desc:"The pinnacle of trail running — 106 miles around Mont-Blanc through France, Italy, and Switzerland with 32,940 ft of gain. Entry requires Running Stones + valid UTMB Index. The race every trail runner dreams of.",date:"Aug 29, 2026"},
+  {id:"u5",source:"curated",type:"ultra",name:"Ultra-Trail du Mont-Blanc (CCC)",loc:"Chamonix, France",continent:"Europe",regionGroup:"Western Europe",country:"France",dist:"100K",terrain:"Trail",intensity:"Hard",month:8,year:2026,challenges:["UTMB World Series","bucket list","trail race"],prereq:"utmb-stones",lat:45.92,lng:6.87,url:"https://utmb.world/races/ccc",desc:"The 100K Finals race of the UTMB World Series — 101km around the Mont-Blanc massif with 22,100 ft gain. The OCC (50K) is the 50K Finals. Entry by Running Stones + UTMB Index lottery.",date:"Aug 2026"},
+  {id:"u6",source:"curated",type:"ultra",name:"Javelina Jundred",loc:"Fountain Hills, AZ",continent:"North America",regionGroup:"West US",country:"US",usState:"AZ",dist:"100mi",terrain:"Trail",intensity:"Hard",month:10,year:2026,challenges:["Western States qualifier","bucket list","trail race"],lat:33.61,lng:-111.72,url:"https://www.hundredinthedesert.com",desc:"100 miles in the Sonoran Desert — a flat, looped course perfect for a first 100. A Western States qualifying race. October desert nights are magical. Extremely welcoming community for first-time 100-mile runners.",date:"Oct 2026"},
+  {id:"u7",source:"curated",type:"ultra",name:"Vermont 100 Endurance Race",loc:"South Woodstock, VT",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"VT",dist:"100mi",terrain:"Trail",intensity:"Hard",month:7,year:2026,challenges:["Western States qualifier","bucket list","trail race"],lat:43.48,lng:-72.52,url:"https://www.vermont100.com",desc:"100 miles through Vermont's rolling hills and farms in midsummer. Part of the Grand Slam of Ultrarunning. A Western States qualifier. Legendary for its pastoral beauty and small-town New England community.",date:"Jul 2026"},
+  {id:"u8",source:"curated",type:"ultra",name:"Wasatch Front 100",loc:"Layton, UT",continent:"North America",regionGroup:"West US",country:"US",usState:"UT",dist:"100mi",terrain:"Trail",intensity:"Hard",month:9,year:2026,challenges:["Western States qualifier","bucket list","trail race"],lat:41.07,lng:-111.97,url:"https://wasatch100.com",desc:"100 miles through Utah's Wasatch Mountains with 26,000 ft of gain. Part of the Grand Slam of Ultrarunning. Starts in Layton, ends in Salt Lake City. A Western States qualifier and one of the gnarliest 100s in the country.",date:"Sep 2026"},
+  // ── 50K / 100K ──
+  {id:"u9",source:"curated",type:"ultra",name:"Canyons 100K by UTMB",loc:"Auburn, CA",continent:"North America",regionGroup:"West US",country:"US",usState:"CA",dist:"100K",terrain:"Trail",intensity:"Hard",month:4,year:2026,challenges:["UTMB World Series","Western States qualifier","trail race","bucket list"],lat:38.89,lng:-121.08,url:"https://canyons.utmb.world",desc:"UTMB World Series Americas Major. Runs the Western States Trail — earning Running Stones AND a Western States lottery ticket. A dual-qualifier that's among the most strategic race choices for serious ultra runners.",date:"Apr 2026"},
+  {id:"u10",source:"curated",type:"ultra",name:"Gorge Waterfalls 50K",loc:"Hood River, OR",continent:"North America",regionGroup:"West US",country:"US",usState:"OR",dist:"50K",terrain:"Trail",intensity:"Hard",month:4,year:2026,challenges:["UTMB Index","trail race"],lat:45.71,lng:-121.54,url:"https://www.gorgewaterfalls50k.com",desc:"Through the Columbia River Gorge past 11 waterfalls including Multnomah Falls. One of the most scenic 50Ks in America. UTMB Index race. Pacific Northwest spring running at its finest.",date:"Apr 2026"},
+  {id:"u11",source:"curated",type:"ultra",name:"Black Hills 100",loc:"Sturgis, SD",continent:"North America",regionGroup:"West US",country:"US",usState:"SD",dist:"100mi",terrain:"Trail",intensity:"Hard",month:6,year:2026,challenges:["Western States qualifier","trail race"],lat:44.41,lng:-103.51,url:"https://www.blackhills100.com",desc:"100 miles through South Dakota's Black Hills — rolling ridgeline trails, pine forests, and big sky. A Western States qualifier with a tight but welcoming community. Great first 100-miler option.",date:"Jun 2026"},
+  {id:"u12",source:"curated",type:"ultra",name:"Ultra-Trail Snowdonia by UTMB",loc:"Llanberis, Wales",continent:"Europe",regionGroup:"British Isles",country:"Wales",dist:"100K",terrain:"Trail",intensity:"Hard",month:5,year:2026,challenges:["UTMB World Series","trail race","7 Continents","25 Countries"],prereq:"utmb-stones",lat:53.12,lng:-4.13,url:"https://snowdonia.utmb.world",desc:"UTMB World Series event in Snowdonia National Park — the UK's most dramatic mountain terrain. Runs across the Snowdonia ridgeline with Atlantic views. Running Stones + UTMB Index required.",date:"May 2026"},
+  {id:"u13",source:"curated",type:"ultra",name:"Kodiak Ultra by UTMB",loc:"Big Bear Lake, CA",continent:"North America",regionGroup:"West US",country:"US",usState:"CA",dist:"100mi",terrain:"Trail",intensity:"Hard",month:8,year:2026,challenges:["UTMB World Series","Western States qualifier","trail race"],prereq:"utmb-stones",lat:34.24,lng:-116.91,url:"https://kodiak.utmb.world",desc:"UTMB Americas Major — a dual qualifier for UTMB Mont-Blanc AND Western States. 100-mile, 100K, 50K, and 30M options. San Bernardino Mountains above 8,000 ft elevation.",date:"Aug 2026"},
+  {id:"u14",source:"curated",type:"ultra",name:"Lavaredo Ultra Trail by UTMB",loc:"Cortina d'Ampezzo, Italy",continent:"Europe",regionGroup:"Southern Europe",country:"Italy",dist:"100K",terrain:"Trail",intensity:"Hard",month:6,year:2026,challenges:["UTMB World Series","bucket list","trail race","7 Continents","25 Countries"],prereq:"utmb-stones",lat:46.54,lng:12.14,url:"https://lavaredo.utmb.world",desc:"120K through the Dolomites — one of UTMB's most spectacular European events. Cortina d'Ampezzo is a world-class mountain destination. Running Stones required.",date:"Jun 2026"},
+];
+
+// ══════════════════════════════════════════════════
+// TRIATHLON RACES
+// type:"triathlon", dist: "70.3" | "Ironman"
+// ══════════════════════════════════════════════════
+const TRIATHLON_RACES = [
+  // ── IRONMAN Full ──
+  {id:"t1",source:"curated",type:"triathlon",name:"IRONMAN World Championship",loc:"Kona, HI",continent:"North America",regionGroup:"West US",country:"US",usState:"HI",dist:"Ironman",terrain:"Road",intensity:"Hard",month:10,year:2026,challenges:["IRONMAN","Kona qualifier","bucket list","7 Continents"],prereq:"kona-qualify",lat:19.64,lng:-155.99,url:"https://www.ironman.com/im-world-championship",desc:"The Holy Grail of triathlon — 2.4mi ocean swim in Kailua Bay, 112mi bike across lava fields, 26.2mi run on the Queen K highway in blazing heat. Entry requires earning an age-group slot at a qualifying IRONMAN. Fewer than 2,000 amateur slots globally.",date:"Oct 2026"},
+  {id:"t2",source:"curated",type:"triathlon",name:"IRONMAN Nice World Championship",loc:"Nice, France",continent:"Europe",regionGroup:"Western Europe",country:"France",dist:"Ironman",terrain:"Road",intensity:"Hard",month:6,year:2026,challenges:["IRONMAN","Kona qualifier","bucket list","7 Continents","25 Countries"],prereq:"kona-qualify",lat:43.70,lng:7.27,url:"https://www.ironman.com/im-world-championship",desc:"The second IRONMAN World Championship venue (alternates with Kona). Mediterranean swim, mountainous bike through the Alps, and a run along the Promenade des Anglais. Also requires age-group slot qualification.",date:"Jun 2026"},
+  {id:"t3",source:"curated",type:"triathlon",name:"IRONMAN Lake Placid",loc:"Lake Placid, NY",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"NY",dist:"Ironman",terrain:"Road",intensity:"Hard",month:7,year:2026,challenges:["IRONMAN","Kona qualifier"],prereq:"swim-bike-run",lat:44.28,lng:-73.98,url:"https://www.ironman.com/im-lake-placid",desc:"One of America's most beloved IRONMAN courses — Mirror Lake swim, a spectacular Adirondack bike through mountain passes, and a two-loop run through Lake Placid's Olympic village. Kona qualifier. Open registration.",date:"Jul 2026"},
+  {id:"t4",source:"curated",type:"triathlon",name:"IRONMAN Louisville",loc:"Louisville, KY",continent:"North America",regionGroup:"Southeast US",country:"US",usState:"KY",dist:"Ironman",terrain:"Road",intensity:"Moderate",month:10,year:2026,challenges:["IRONMAN","Kona qualifier"],prereq:"swim-bike-run",lat:38.25,lng:-85.76,url:"https://www.ironman.com/im-louisville",desc:"Ohio River swim, rolling Kentucky countryside bike, and a run through Louisville's iconic neighborhoods. Known for spectacular spectator support and bourbon country hospitality. Kona qualifier. Open registration.",date:"Oct 2026"},
+  {id:"t5",source:"curated",type:"triathlon",name:"IRONMAN Copenhagen",loc:"Copenhagen, Denmark",continent:"Europe",regionGroup:"Northern Europe",country:"Denmark",dist:"Ironman",terrain:"Road",intensity:"Moderate",month:8,year:2026,challenges:["IRONMAN","Kona qualifier","bucket list","7 Continents","25 Countries"],prereq:"swim-bike-run",lat:55.68,lng:12.57,url:"https://www.ironman.com/im-copenhagen",desc:"One of Europe's fastest IRONMAN courses — harbor swim, flat bike through the Danish countryside, and a run through Copenhagen's beautiful streets. A top PR course. Kona qualifier. Pairs perfectly with the CPH Half Marathon.",date:"Aug 2026"},
+  {id:"t6",source:"curated",type:"triathlon",name:"IRONMAN Barcelona",loc:"Barcelona, Spain",continent:"Europe",regionGroup:"Western Europe",country:"Spain",dist:"Ironman",terrain:"Road",intensity:"Moderate",month:10,year:2026,challenges:["IRONMAN","Kona qualifier","runcation","7 Continents","25 Countries"],prereq:"swim-bike-run",lat:41.39,lng:2.15,url:"https://www.ironman.com/im-barcelona",desc:"Mediterranean swim at Calella beach, coastal bike through the Costa Brava, and a run along the sea. October conditions are ideal. One of Europe's most popular IRONMAN events and a major Kona qualifier. Stunning runcation.",date:"Oct 2026"},
+  {id:"t7",source:"curated",type:"triathlon",name:"IRONMAN Australia",loc:"Port Macquarie, NSW",continent:"Oceania",regionGroup:"Australia",country:"Australia",dist:"Ironman",terrain:"Road",intensity:"Moderate",month:5,year:2026,challenges:["IRONMAN","Kona qualifier","7 Continents"],prereq:"swim-bike-run",lat:-31.43,lng:152.90,url:"https://www.ironman.com/im-australia",desc:"The Asia-Pacific region's flagship IRONMAN — ocean swim at Town Beach, stunning coastal bike, and a run through town. May autumn conditions are ideal for racing. Major Kona qualifier for the Asia-Pacific region.",date:"May 2026"},
+  // ── IRONMAN 70.3 ──
+  {id:"t8",source:"curated",type:"triathlon",name:"IRONMAN 70.3 World Championship",loc:"Taupo, New Zealand",continent:"Oceania",regionGroup:"New Zealand",country:"New Zealand",dist:"70.3",terrain:"Road",intensity:"Hard",month:12,year:2026,challenges:["IRONMAN 70.3","70.3 Worlds qualifier","bucket list","7 Continents"],prereq:"im703-worlds-qualify",lat:-38.69,lng:176.08,url:"https://www.ironman.com/im703-world-championship",desc:"The 70.3 World Championship in the stunning volcanic landscape of Lake Taupo. Entry requires earning an age-group slot at a qualifying 70.3 event. One of the most beautiful race settings in triathlon.",date:"Dec 2026"},
+  {id:"t9",source:"curated",type:"triathlon",name:"IRONMAN 70.3 NYC",loc:"New York, NY",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"NY",dist:"70.3",terrain:"Road",intensity:"Moderate",month:6,year:2026,challenges:["IRONMAN 70.3","70.3 Worlds qualifier"],prereq:"swim-bike-run",lat:40.71,lng:-74.00,url:"https://www.ironman.com/im703-new-york",desc:"Hudson River swim, a bike through New Jersey, and a run along the Manhattan waterfront with skyline views. One of the most iconic 70.3 courses in North America. 70.3 Worlds qualifier. Open registration.",date:"Jun 2026"},
+  {id:"t10",source:"curated",type:"triathlon",name:"IRONMAN 70.3 Boulder",loc:"Boulder, CO",continent:"North America",regionGroup:"West US",country:"US",usState:"CO",dist:"70.3",terrain:"Road",intensity:"Hard",month:6,year:2026,challenges:["IRONMAN 70.3","70.3 Worlds qualifier"],prereq:"swim-bike-run",lat:40.01,lng:-105.27,url:"https://www.ironman.com/im703-boulder",desc:"Reservoir swim, a bike through the Colorado foothills, and a run through Boulder's trails. High altitude (~5,430 ft) adds challenge. In the heart of US triathlon culture — Boulder is the sport's spiritual home. 70.3 Worlds qualifier.",date:"Jun 2026"},
+  {id:"t11",source:"curated",type:"triathlon",name:"IRONMAN 70.3 Oceanside",loc:"Oceanside, CA",continent:"North America",regionGroup:"West US",country:"US",usState:"CA",dist:"70.3",terrain:"Road",intensity:"Moderate",month:4,year:2026,challenges:["IRONMAN 70.3","70.3 Worlds qualifier"],prereq:"swim-bike-run",lat:33.19,lng:-117.38,url:"https://www.ironman.com/im703-oceanside",desc:"Ocean swim in Oceanside Harbor, a bike through Camp Pendleton's rolling hills, and a run along the Pacific coast. One of the earliest North American 70.3s of the season. Extremely popular — registers out quickly.",date:"Apr 2026"},
+  {id:"t12",source:"curated",type:"triathlon",name:"IRONMAN 70.3 Edinburgh",loc:"Edinburgh, Scotland",continent:"Europe",regionGroup:"British Isles",country:"Scotland",dist:"70.3",terrain:"Road",intensity:"Moderate",month:6,year:2026,challenges:["IRONMAN 70.3","70.3 Worlds qualifier","runcation","25 Countries"],prereq:"swim-bike-run",lat:55.95,lng:-3.19,url:"https://www.ironman.com/im703-edinburgh",desc:"Loch Lomond swim, a bike through the Scottish Highlands, and a run through Edinburgh's historic streets finishing near the Castle. One of Europe's most scenic 70.3 courses. Perfect runcation — pair with the Edinburgh Marathon Half.",date:"Jun 2026"},
+];
+
+// ══════════════════════════════════════════════════
+// OCR / SPARTAN RACES
+// type:"ocr", dist: "OCR"
+// ══════════════════════════════════════════════════
+const OCR_RACES = [
+  // ── Spartan Race ──
+  {id:"o1",source:"curated",type:"ocr",name:"Spartan Race World Championship",loc:"Sparta, Greece",continent:"Europe",regionGroup:"Southern Europe",country:"Greece",dist:"OCR",terrain:"Trail",intensity:"Hard",month:10,year:2026,challenges:["Spartan Race","Spartan World Champs","bucket list","7 Continents","25 Countries"],prereq:"spartan-open",lat:37.07,lng:22.43,url:"https://www.spartan.com/pages/world-championship",desc:"The Spartan Race World Championship returns to Sparta, Greece — the spiritual home of the sport. The Beast format (21K, 30+ obstacles) on the slopes above ancient Sparta. Open to all athletes. Bucket list OCR destination.",date:"Oct 2026"},
+  {id:"o2",source:"curated",type:"ocr",name:"Spartan NYC Sprint",loc:"New York, NY",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"NY",dist:"OCR",terrain:"Mixed",intensity:"Moderate",month:5,year:2026,challenges:["Spartan Race","Spartan Trifecta"],prereq:"spartan-open",lat:40.71,lng:-73.97,url:"https://www.spartan.com/pages/find-a-race",desc:"Spartan Sprint (~5K, 20+ obstacles) in the NYC metro area. The Sprint counts toward the Spartan Trifecta. Great entry point for OCR beginners — most obstacles can be modified. Typically held at a venue with NYC skyline views.",date:"May 2026"},
+  {id:"o3",source:"curated",type:"ocr",name:"Spartan Chicago Super",loc:"Chicago, IL",continent:"North America",regionGroup:"Midwest US",country:"US",usState:"IL",dist:"OCR",terrain:"Trail",intensity:"Moderate",month:6,year:2026,challenges:["Spartan Race","Spartan Trifecta"],prereq:"spartan-open",lat:41.88,lng:-87.63,url:"https://www.spartan.com/pages/find-a-race",desc:"Spartan Super (~10K, 25+ obstacles) in the Chicago area. The Super is the middle distance of the Trifecta — more technical than the Sprint with more elevation and obstacles. A big crowd and excellent production.",date:"Jun 2026"},
+  {id:"o4",source:"curated",type:"ocr",name:"Spartan Tahoe Beast",loc:"Lake Tahoe, CA",continent:"North America",regionGroup:"West US",country:"US",usState:"CA",dist:"OCR",terrain:"Trail",intensity:"Hard",month:7,year:2026,challenges:["Spartan Race","Spartan Trifecta","bucket list"],prereq:"spartan-open",lat:39.10,lng:-120.04,url:"https://www.spartan.com/pages/find-a-race",desc:"Spartan Beast (~21K, 30+ obstacles) at Lake Tahoe — one of the most spectacular Spartan venues in North America. High altitude (~7,000 ft) and mountain terrain make this one of the hardest Beasts on the circuit. Counts toward Trifecta.",date:"Jul 2026"},
+  {id:"o5",source:"curated",type:"ocr",name:"Spartan Race Vermont Ultra",loc:"Burlington, VT",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"VT",dist:"OCR",terrain:"Trail",intensity:"Hard",month:9,year:2026,challenges:["Spartan Race","bucket list","trail race"],prereq:"spartan-open",lat:44.48,lng:-73.21,url:"https://www.spartan.com/pages/find-a-race",desc:"Spartan Ultra (~50K, 60+ obstacles) — the most extreme Spartan format. Vermont's Green Mountains provide a stunning, grueling backdrop. For experienced OCR athletes looking for their biggest challenge. 30-burpee penalty per failed obstacle.",date:"Sep 2026"},
+  {id:"o6",source:"curated",type:"ocr",name:"Tough Mudder Classic",loc:"Various USA locations",continent:"North America",regionGroup:"Northeast US",country:"US",usState:"NY",dist:"OCR",terrain:"Mixed",intensity:"Moderate",month:9,year:2026,challenges:["Tough Mudder"],prereq:"spartan-open",lat:40.71,lng:-74.00,url:"https://www.toughmudder.com",desc:"Tough Mudder is the team-oriented OCR alternative to Spartan — not timed, not competitive, all about camaraderie and completing 25+ obstacles together. 5-mile and 10-mile formats. Events run across the US all season long.",date:"Various 2026"},
+  {id:"o7",source:"curated",type:"ocr",name:"Spartan Race UK Beast",loc:"Stratford-upon-Avon, England",continent:"Europe",regionGroup:"British Isles",country:"England",dist:"OCR",terrain:"Trail",intensity:"Hard",month:8,year:2026,challenges:["Spartan Race","Spartan Trifecta","7 Continents","25 Countries"],prereq:"spartan-open",lat:52.19,lng:-1.71,url:"https://www.spartan.com/en_gb",desc:"One of the UK's biggest Spartan events — Beast format (~21K) through the English countryside. Counts toward the Trifecta. British Spartan events are known for unpredictable weather and extremely muddy conditions.",date:"Aug 2026"},
+  {id:"o8",source:"curated",type:"ocr",name:"Spartan Race Dubai",loc:"Dubai, UAE",continent:"Asia",regionGroup:"Middle East",country:"UAE",dist:"OCR",terrain:"Mixed",intensity:"Moderate",month:11,year:2026,challenges:["Spartan Race","7 Continents","25 Countries","runcation"],prereq:"spartan-open",lat:25.20,lng:55.27,url:"https://www.spartan.com",desc:"Spartan Race in the desert — Sprint or Super format against a backdrop of sand dunes and Dubai's skyline. November temperatures are manageable (~25°C). A one-of-a-kind OCR runcation combining racing with Dubai's world-class hospitality.",date:"Nov 2026"},
+];
+
+const ALL_RACES = [...CURATED, ...HYROX_RACES, ...EXTRA_RACES, ...ULTRA_RACES, ...TRIATHLON_RACES, ...OCR_RACES];
+
+// ══════════════════════════════════════════════════
+// APP STATE
+// ══════════════════════════════════════════════════
+const INTL=new Set(["Europe","Asia","Oceania","Africa","South America"]);
+let LIVE_RACES=[],liveTotal=0,livePage=1,liveLoading=false;
+let proxyUrl=localStorage.getItem("raceProxyUrl")||"";
+let sel=null;
+let selectedChallenges=new Set();
+let sortBy="date";
+let sortAsc=true;
+// F uses Sets for multi-select — empty Set means "all / no filter"
+let F={
+  src:new Set(),   // empty = both
+  yr: new Set(),
+  mo: new Set(),
+  dist:new Set(),
+  ter: new Set(),
+  int: new Set(),
+  type:new Set(),
+};
+
+// ══════════════════════════════════════════════════
+// MAP
+// ══════════════════════════════════════════════════
+const map=L.map("map",{zoomControl:true,scrollWheelZoom:false}).setView([30,0],2);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:18}).addTo(map);
+const markers=L.layerGroup().addTo(map);
+
+// ── Map legend control ──
+const Legend = L.Control.extend({
+  options:{position:"bottomright"},
+  onAdd(){
+    const div = L.DomUtil.create("div","map-legend");
+    div.innerHTML = buildLegendHTML();
+    return div;
+  }
+});
+const legend = new Legend();
+legend.addTo(map);
+
+function buildLegendHTML(){
+  const isDark = document.documentElement.classList.contains("dark");
+  const bg  = isDark ? "#1E293B" : "#ffffff";
+  const bd  = isDark ? "#3B5278" : "#E2E8F0";
+  const txt = isDark ? "#CBD5E1" : "#475569";
+  const hdg = isDark ? "#94A3B8" : "#94A3B8";
+
+  const groups = [
+    { label:"Running",    keys:["5–10 mi","Half","Marathon"] },
+    { label:"Ultra",      keys:["50K","100K","100mi"] },
+    { label:"Triathlon",  keys:["70.3","Ironman"] },
+    { label:"Fitness",    keys:["HYROX","OCR"] },
+  ];
+
+  const rows = groups.map(g=>{
+    const items = g.keys.map(k=>{
+      const {color,size,label} = RACE_STYLE[k];
+      return `<div style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
+        <div style="width:14px;height:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:1.5px solid rgba(255,255,255,.5);box-shadow:0 1px 3px rgba(0,0,0,.25);"></div>
+        </div>
+        <span>${label}</span>
+      </div>`;
+    }).join("");
+    return `<div style="margin-bottom:4px;">
+      <div style="font-size:8px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:${hdg};margin-bottom:2px;padding-left:2px;">${g.label}</div>
+      ${items}
+    </div>`;
+  }).join("");
+
+  return `<div style="
+    background:${bg};border:1px solid ${bd};border-radius:8px;
+    padding:8px 11px;font-family:'Open Sans',sans-serif;font-size:10px;
+    font-weight:600;color:${txt};
+    box-shadow:0 1px 4px rgba(0,0,0,.12);">
+    <div style="font-size:9px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:${hdg};margin-bottom:5px;">Race type</div>
+    ${rows}
+    <div style="border-top:1px solid ${bd};margin-top:3px;padding-top:4px;font-size:9px;font-weight:400;color:${hdg};">Larger dot = longer / harder</div>
+  </div>`;
+}
+
+// Rebuild legend when theme changes
+function refreshLegend(){
+  const el = document.querySelector(".map-legend");
+  if(el) el.innerHTML = buildLegendHTML();
+  // If legend control exists on map, also update it
+}
+
+const MAP_HOME = {center:[30,0], zoom:2};
+let lastBoundsKey = "world"; // track what we're currently viewing to avoid redundant animations
+
+function updateMap(races){
+  markers.clearLayers();
+  const withCoords = races.filter(r=>r.lat&&r.lng);
+  withCoords.forEach(r=>{
+    const m=L.marker([r.lat,r.lng],{icon:mkIcon(r,r.id===sel)});
+    m.bindTooltip(r.name,{direction:"top",offset:[0,-6],opacity:.9});
+    m.on("click",()=>{sel=sel===r.id?null:r.id;render();});
+    markers.addLayer(m);
+  });
+
+  // Determine if any geo/filter is actively restricting the view
+  const isFiltered = drill.continent||drill.regionGroup||drill.entry||
+    F.yr.size||F.mo.size||F.dist.size||F.ter.size||F.int.size||F.type.size||
+    selectedChallenges.size;
+
+  if(!isFiltered || withCoords.length===0){
+    // Return to world view
+    if(lastBoundsKey!=="world"){
+      map.flyTo(MAP_HOME.center, MAP_HOME.zoom, {animate:true, duration:0.8});
+      lastBoundsKey="world";
+    }
+    return;
+  }
+
+  if(withCoords.length===1){
+    // Single pin — fly to it with a close zoom
+    const r=withCoords[0];
+    const key=`${r.lat},${r.lng}`;
+    if(lastBoundsKey!==key){
+      map.flyTo([r.lat,r.lng], 9, {animate:true, duration:0.8});
+      lastBoundsKey=key;
+    }
+    return;
+  }
+
+  // Multiple pins — fit bounds with padding
+  const bounds = L.latLngBounds(withCoords.map(r=>[r.lat,r.lng]));
+  const key = bounds.toBBoxString();
+  if(lastBoundsKey!==key){
+    map.flyToBounds(bounds, {
+      padding:[40,40],
+      maxZoom:10,
+      animate:true,
+      duration:0.8
+    });
+    lastBoundsKey=key;
+  }
+}
+
+// ══════════════════════════════════════════════════
+// FILTERING
+// ══════════════════════════════════════════════════
+function matchesDrill(r){
+  if(!drill.continent) return true;
+  const geo=lookupGeo(r);
+  if(geo.continent!==drill.continent) return false;
+  if(!drill.regionGroup) return true;
+  if(geo.regionGroup!==drill.regionGroup) return false;
+  if(!drill.entry) return true;
+  const e=drill.entry;
+  if(r.country===e||r.usState===e) return true;
+  if(US_STATES[r.usState||""]===e) return true;
+  if(r.state&&(r.state===e||US_STATES[r.state]===e)) return true;
+  return false;
+}
+
+function getFiltered(){
+  let pool=[];
+  // src special-case: empty or "both" = all sources
+  const srcSet = F.src;
+  const wantCurated = srcSet.size===0 || srcSet.has("both") || srcSet.has("curated");
+  const wantLive    = srcSet.size===0 || srcSet.has("both") || srcSet.has("live");
+  if(wantCurated) pool=[...ALL_RACES];
+  if(wantLive)    pool=[...pool,...LIVE_RACES];
+
+  const filtered = pool.filter(r=>{
+    if(!matchesDrill(r)) return false;
+    if(F.yr.size  && !F.yr.has(String(r.year)))      return false;
+    if(F.mo.size  && !F.mo.has(String(r.month)))     return false;
+    if(F.type.size&& !F.type.has(r.type||"running")) return false;
+    if(F.dist.size&& !F.dist.has(r.dist||""))        return false;
+    if(F.ter.size && !F.ter.has(r.terrain||"")
+                 && !(F.ter.has("Road") && r.terrain==="Indoor")) return false;
+    if(F.int.size && !F.int.has(r.intensity||""))    return false;
+    if(selectedChallenges.size){
+      const rch = r.challenges||[];
+      // race must match ALL selected challenges (intersection)
+      if(![...selectedChallenges].every(c=>rch.includes(c))) return false;
+    }
+    return true;
+  });
+
+  // Sort upcoming first, past at bottom — then apply user sort within each group
+  const DIST_ORDER = {"5–10 mi":1,"Half":2,"Marathon":3,"HYROX":4,"Other":5};
+  const INT_ORDER  = {"Easy":1,"Moderate":2,"Hard":3};
+
+  function sortKey(r){
+    if(sortBy==="date")      return (r.year||9999)*100 + (r.month||99);
+    if(sortBy==="name")      return r.name.toLowerCase();
+    if(sortBy==="dist")      return DIST_ORDER[r.dist]||5;
+    if(sortBy==="intensity") return INT_ORDER[r.intensity]||2;
+    if(sortBy==="region")    return (lookupGeo(r).continent||"") + (r.loc||"");
+    return 0;
+  }
+
+  filtered.sort((a,b)=>{
+    // Always float upcoming before past
+    const aUp = getRaceStatus(a)==='upcoming' ? 0 : 1;
+    const bUp = getRaceStatus(b)==='upcoming' ? 0 : 1;
+    if(aUp!==bUp) return aUp-bUp;
+    // Then apply user sort
+    const ka=sortKey(a), kb=sortKey(b);
+    let cmp = ka<kb ? -1 : ka>kb ? 1 : 0;
+    return sortAsc ? cmp : -cmp;
+  });
+
+  return filtered;
+}
+
+function intColor(i){
+  if(i==="Easy")    return{bg:"#D1FAE5",fg:"#065F46"};
+  if(i==="Moderate")return{bg:"var(--blue-lt)",fg:"var(--blue-txt)"};
+  return{bg:"#FEE2E2",fg:"#991B1B"};
+}
+
+// ══════════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════════
+function render(){
+  updateDynamicFilters();
+  const list=getFiltered();
+  document.getElementById("c-shown").textContent=list.filter(r=>getRaceStatus(r)==='upcoming').length;
+  document.getElementById("c-total").textContent=ALL_RACES.length+LIVE_RACES.length;
+  document.getElementById("c-half").textContent=list.filter(r=>r.dist==="Half"&&getRaceStatus(r)==='upcoming').length;
+  document.getElementById("c-trail").textContent=list.filter(r=>r.terrain==="Trail"&&getRaceStatus(r)==='upcoming').length;
+  document.getElementById("c-intl").textContent=list.filter(r=>["hyrox","triathlon","ocr","ultra"].includes(r.type||"")&&getRaceStatus(r)==='upcoming').length;
+  updateMap(list);
+
+  const rl=document.getElementById("race-list");
+  if(!list.length){
+    rl.innerHTML='<div class="norace">No races match · try adjusting your filters</div>';
+  } else {
+    rl.innerHTML=list.map(r=>{
+      const status = getRaceStatus(r);
+      const sl = statusLabel(r);
+      const isPast = status !== 'upcoming';
+      const ic=intColor(r.intensity||"Moderate");
+      const trBg=r.terrain==="Trail"?"#D1FAE5":r.terrain==="Mixed"?"#FEF3C7":"var(--blue-lt)";
+      const trFg=r.terrain==="Trail"?"#065F46":r.terrain==="Mixed"?"#92400E":"var(--blue-txt)";
+      // Show top 1 challenge badge + status in list
+      const topChallenge=(r.challenges||[]).slice(0,1).map(ch=>{
+        const c=CHALLENGES[ch];
+        if(!c)return"";
+        return`<span class="tg" style="background:${c.bg};color:${c.fg}">${c.label}</span>`;
+      }).join("");
+      const statusBadge = sl ? `<span class="status-pill ${sl.cls}">${sl.text}</span>` : '';
+      const prereqFlag = r.prereq ? `<span class="tg" style="background:#FEF3C7;color:#92400E;border:1px solid #FDE68A">${PREREQS[r.prereq]?.icon||'⚠'} Req</span>` : '';
+      return`<div class="rrow${r.id===sel?" sel":""}${isPast?" past":""}" data-id="${r.id}">
+        <div class="rrow-bar" style="background:${isPast?'var(--text4)':getRaceStyle(r).color}"></div>
+        <div><div class="rn">${r.name}</div><div class="rm">${r.loc||""} · ${r.date||""}</div></div>
+        <div class="tags">
+          <span class="tg" style="background:${trBg};color:${trFg}">${r.terrain||"Road"}</span>
+          <span class="tg" style="background:${ic.bg};color:${ic.fg}">${r.intensity||""}</span>
+          ${statusBadge||(prereqFlag||topChallenge)}
+        </div>
+      </div>`;
+    }).join("");
+    rl.querySelectorAll(".rrow").forEach(row=>{row.addEventListener("click",()=>{sel=sel===row.dataset.id?null:row.dataset.id;render();});});
+  }
+
+  const showLive = F.src.size===0 || F.src.has("live") || F.src.has("both");
+  document.getElementById("load-more-btn").style.display=(proxyUrl&&showLive&&LIVE_RACES.length<liveTotal)?"":"none";
+  renderDetail(list);
+}
+
+function renderDetail(list){
+  const panel=document.getElementById("detail-panel");
+  if(!sel){panel.innerHTML='<div style="color:var(--text2);font-size:12px">Click a pin on the map or a row to see race details</div>';return;}
+  const r=list.find(x=>x.id===sel)||CURATED.find(x=>x.id===sel)||LIVE_RACES.find(x=>x.id===sel);
+  if(!r) return;
+  const ic=intColor(r.intensity||"Moderate");
+  const trBg=r.terrain==="Trail"?"#D1FAE5":"var(--blue-lt)";
+  const trFg=r.terrain==="Trail"?"#065F46":"var(--blue-txt)";
+  const geo=lookupGeo(r);
+  const rStatus = getRaceStatus(r);
+  const rsl = statusLabel(r);
+
+  // Build prerequisite box if needed
+  let prereqBox = '';
+  if(r.prereq && PREREQS[r.prereq]){
+    const p = PREREQS[r.prereq];
+    const ts = PREREQ_TYPE_STYLE[p.type] || {bg:"#FEF3C7",fg:"#92400E",label:"Prerequisite"};
+    prereqBox = `
+      <div class="prereq-box" style="background:${ts.bg};border-color:${ts.fg}33;">
+        <div class="prereq-icon">${p.icon}</div>
+        <div class="prereq-content">
+          <div class="prereq-title" style="color:${ts.fg}">${p.short}
+            <span style="font-weight:400;font-size:9px;letter-spacing:.05em;text-transform:uppercase;margin-left:6px;padding:1px 5px;border-radius:4px;background:${ts.fg}22;color:${ts.fg}">${ts.label}</span>
+          </div>
+          <div class="prereq-body">${p.full}</div>
+          ${p.url?`<a class="prereq-link" href="${p.url}" target="_blank" rel="noopener">Learn more →</a>`:''}
+        </div>
+      </div>`;
+  }
+
+  // Build challenge badges with links
+  const challengeBadges=(r.challenges||[]).map(ch=>{
+    const c=CHALLENGES[ch];if(!c)return"";
+    const inner=`<span class="ch-badge" style="background:${c.bg};color:${c.fg};border-color:${c.border}">${c.label}</span>`;
+    return c.url?`<a href="${c.url}" target="_blank" rel="noopener" title="${c.desc}" style="text-decoration:none">${inner}</a>`:
+      `<span title="${c.desc}">${inner}</span>`;
+  }).join("");
+
+  const statusBanner = rsl ? `
+    <div style="display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:var(--r-md);margin-bottom:7px;background:${rStatus==='past-pending'?'var(--amber-bg, #FFFBEB)':'var(--bg-raised)'};border:1px solid ${rStatus==='past-pending'?'#FDE68A':'var(--border)'}">
+      <span style="font-size:11px;color:${rStatus==='past-pending'?'#92400E':'var(--text3)'}">
+        ${rStatus==='past-pending'
+          ? '⏳ 2026 race complete — 2027 registration not yet open. Check the race website for updates.'
+          : '✓ 2026 race complete.'}
+      </span>
+    </div>` : '';
+
+  panel.innerHTML=`
+    ${statusBanner}
+    <div class="detail-eyebrow">${getRaceStyle(r).label} · ${r.loc||""}</div>
+    <h3 style="${rStatus!=='upcoming'?'color:var(--text2)':''}">${r.name}</h3>
+    <div class="detail-loc">📍 ${r.loc||""} · ${r.date||""}</div>
+    ${r.desc?`<p style="font-size:11px;color:var(--text2);margin-bottom:8px;line-height:1.6">${r.desc}</p>`:""}
+    ${prereqBox}
+    <div class="dgrid">
+      <div class="df"><span>Date</span><div class="df-val">${r.date||"—"}</div></div>
+      <div class="df"><span>Terrain</span><div class="df-val">${r.terrain||"—"}</div></div>
+      <div class="df"><span>Intensity</span><div class="df-val">${r.intensity||"—"}</div></div>
+    </div>
+    ${challengeBadges?`<div class="challenge-strip">${challengeBadges}</div>`:""}
+    <div class="dact">
+      <a class="btn btn-p" href="${r.url}" target="_blank" rel="noopener">↗ Race website</a>
+      ${rStatus==='past-pending'?`<a class="btn" href="${r.url}" target="_blank" rel="noopener">Check 2027 dates</a>`:''}
+      ${r.runsignupUrl&&r.runsignupUrl!==r.url?`<a class="btn" href="${r.runsignupUrl}" target="_blank" rel="noopener">RunSignup page</a>`:""}
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════
+// CHALLENGE FILTER — all pill groups under challenges
+// pool all challenge pill groups together, only one active at a time
+// ══════════════════════════════════════════════════
+const ALL_CH_GROUPS=["ch-pg","ch-half-pg","ch-major-pg","ch-trail-pg","ch-tri-pg","ch-ocr-pg","ch-bucket-pg","ch-quality-pg","ch-hyrox-pg"];
+
+// ── Challenge filter — fully multi-select ──
+// Remove the old "All" pill concept — nothing selected = show all
+// Remove ch-pg (the "All" pill group) from the sidebar label since it's no longer needed
+(()=>{
+  const allPg = document.getElementById("ch-pg");
+  if(allPg) allPg.closest(".challenge-group")?.remove();
+})();
+
+ALL_CH_GROUPS.filter(id=>id!=="ch-pg").forEach(gid=>{
+  document.getElementById(gid)?.addEventListener("click", e=>{
+    const pill=e.target.closest(".pill"); if(!pill) return;
+    const val=pill.dataset.v;
+    if(selectedChallenges.has(val)){
+      selectedChallenges.delete(val);
+      removePillActive(pill);
+    } else {
+      selectedChallenges.add(val);
+      addPillActive(pill, pill.dataset.c);
+    }
+    sel=null; render();
+  });
+});
+
+// ══════════════════════════════════════════════════
+// OTHER FILTERS
+// ══════════════════════════════════════════════════
+// ── Multi-select pill groups ──
+// Clicking a pill toggles it on/off.
+// When nothing is selected in a group, filter is inactive (show all).
+const PILL_COLOR_CLASSES = ["g","p","c","a","t","pk"];
+
+function removePillActive(pill){
+  pill.classList.remove("on", ...PILL_COLOR_CLASSES);
+}
+
+function addPillActive(pill, colorClass){
+  pill.classList.add("on");
+  if(colorClass) pill.classList.add(colorClass);
+}
+
+function setupMultiPg(id, key){
+  document.getElementById(id)?.addEventListener("click", e=>{
+    const pill = e.target.closest(".pill"); if(!pill) return;
+    const val = pill.dataset.v;
+    if(F[key].has(val)){
+      F[key].delete(val);
+      removePillActive(pill);
+    } else {
+      F[key].add(val);
+      addPillActive(pill, pill.dataset.c);
+    }
+    sel=null;
+    if(key==="src" && proxyUrl) fetchLiveRaces();
+    else render();
+  });
+}
+
+setupMultiPg("src-pg","src");
+setupMultiPg("yr-pg","yr");
+setupMultiPg("dist-pg","dist");
+setupMultiPg("ter-pg","ter");
+setupMultiPg("int-pg","int");
+setupMultiPg("type-pg","type");
+
+// Month pills — populate the mo-pg div
+(()=>{
+  const pg = document.getElementById("mo-pg");
+  if(!pg) return;
+  const months = [
+    ["1","Jan"],["2","Feb"],["3","Mar"],["4","Apr"],
+    ["5","May"],["6","Jun"],["7","Jul"],["8","Aug"],
+    ["9","Sep"],["10","Oct"],["11","Nov"],["12","Dec"]
+  ];
+  pg.innerHTML = months.map(([v,l])=>`<span class="pill" data-v="${v}">${l}</span>`).join("");
+  pg.addEventListener("click", e=>{
+    const pill=e.target.closest(".pill");if(!pill)return;
+    const val=pill.dataset.v;
+    if(F.mo.has(val)){F.mo.delete(val);removePillActive(pill);}
+    else{F.mo.add(val);addPillActive(pill);}
+    sel=null;render();
+  });
+})();
+
+// Sort bar
+document.getElementById("sort-pg").addEventListener("click",e=>{
+  const btn=e.target.closest(".sort-btn");if(!btn)return;
+  document.querySelectorAll(".sort-btn").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  sortBy=btn.dataset.v;
+  sel=null;render();
+});
+document.getElementById("sort-dir").addEventListener("click",()=>{
+  sortAsc=!sortAsc;
+  document.getElementById("sort-dir").textContent=sortAsc?"↑":"↓";
+  render();
+});
+
+document.getElementById("reset-btn").addEventListener("click",()=>{
+  Object.keys(F).forEach(k=>F[k]=new Set());
+  selectedChallenges=new Set();
+  sortBy="date"; sortAsc=true;
+  document.querySelectorAll(".sort-btn").forEach(b=>b.classList.remove("active"));
+  document.querySelector(".sort-btn[data-v='date']").classList.add("active");
+  document.getElementById("sort-dir").textContent="↑";
+  drill={continent:null,regionGroup:null,entry:null}; sel=null;
+  lastBoundsKey=""; // force map to re-home
+  // Clear all active pill states
+  document.querySelectorAll(".pill.on").forEach(p=>removePillActive(p));
+  buildDrill(); render();
+});
+
+document.getElementById("load-more-btn").addEventListener("click",()=>fetchLiveRaces(livePage+1,true));
+// config button now in topbar — wired above via config-btn-top listener
+document.getElementById("modal-cancel").addEventListener("click",()=>document.getElementById("config-modal").style.display="none");
+document.getElementById("modal-save").addEventListener("click",async()=>{
+  const val=document.getElementById("proxy-input").value.trim();
+  const status=document.getElementById("modal-status");
+  status.textContent="Testing…";status.style.color="var(--text2)";
+  if(!val){proxyUrl="";localStorage.removeItem("raceProxyUrl");LIVE_RACES=[];document.getElementById("live-badge").style.display="none";document.getElementById("live-count").style.display="none";document.getElementById("config-modal").style.display="none";render();return;}
+  try{
+    const res=await fetch(`${val}?results_per_page=1&page=1`);
+    if(!res.ok)throw new Error(`Status ${res.status}`);
+    const data=await res.json();
+    if(!data.races)throw new Error("Unexpected response");
+    proxyUrl=val;localStorage.setItem("raceProxyUrl",val);
+    status.textContent=`✓ Connected — ${(data.total||"?").toLocaleString()} races available`;status.style.color="#0F6E56";
+    setTimeout(()=>{document.getElementById("config-modal").style.display="none";fetchLiveRaces();},1200);
+  }catch(err){status.textContent=`✗ ${err.message}`;status.style.color="#993C1D";}
+});
+
+// ══════════════════════════════════════════════════
+// LIVE DATA
+// ══════════════════════════════════════════════════
+const SC={AL:{lat:32.8,lng:-86.8},AK:{lat:64.2,lng:-153.4},AZ:{lat:34.3,lng:-111.1},AR:{lat:34.9,lng:-92.4},CA:{lat:36.8,lng:-119.4},CO:{lat:39.1,lng:-105.4},CT:{lat:41.6,lng:-72.7},DE:{lat:39.0,lng:-75.5},FL:{lat:27.8,lng:-81.7},GA:{lat:33.0,lng:-83.6},HI:{lat:20.8,lng:-156.3},ID:{lat:44.1,lng:-114.5},IL:{lat:40.0,lng:-89.2},IN:{lat:39.9,lng:-86.3},IA:{lat:42.0,lng:-93.2},KS:{lat:38.5,lng:-98.4},KY:{lat:37.7,lng:-84.9},LA:{lat:31.2,lng:-91.8},ME:{lat:45.4,lng:-69.0},MD:{lat:39.1,lng:-76.8},MA:{lat:42.2,lng:-71.5},MI:{lat:44.3,lng:-85.4},MN:{lat:46.4,lng:-93.1},MS:{lat:32.7,lng:-89.7},MO:{lat:38.5,lng:-92.5},MT:{lat:47.0,lng:-110.0},NE:{lat:41.5,lng:-99.9},NV:{lat:38.5,lng:-117.1},NH:{lat:43.7,lng:-71.6},NJ:{lat:40.1,lng:-74.5},NM:{lat:34.8,lng:-106.2},NY:{lat:42.2,lng:-74.8},NC:{lat:35.6,lng:-79.8},ND:{lat:47.5,lng:-100.5},OH:{lat:40.4,lng:-82.8},OK:{lat:35.6,lng:-97.5},OR:{lat:44.1,lng:-120.5},PA:{lat:40.6,lng:-77.2},RI:{lat:41.7,lng:-71.5},SC:{lat:33.9,lng:-80.9},SD:{lat:44.4,lng:-100.2},TN:{lat:35.7,lng:-86.7},TX:{lat:31.1,lng:-97.6},UT:{lat:39.3,lng:-111.1},VT:{lat:44.1,lng:-72.7},VA:{lat:37.8,lng:-79.5},WA:{lat:47.4,lng:-120.3},WV:{lat:38.9,lng:-80.4},WI:{lat:44.3,lng:-89.6},WY:{lat:43.0,lng:-107.6},DC:{lat:38.9,lng:-77.0}};
+
+function setLiveBadge(state,msg){const b=document.getElementById("live-badge");b.style.display="";b.className=`src-badge src-${state}`;b.textContent=msg;}
+
+async function fetchLiveRaces(page=1,append=false){
+  if(!proxyUrl||liveLoading)return;
+  liveLoading=true;
+  if(page===1)setLiveBadge("loading","Loading live races…");
+  const p=new URLSearchParams({page,results_per_page:50,event_type:"running_race,trail_race",start_date:"2026-01-01",end_date:"2027-12-31"});
+  if(F.yr!=="all"){p.set("start_date",`${F.yr}-01-01`);p.set("end_date",`${F.yr}-12-31`);}
+  if(F.dist==="Half"){p.set("min_distance","12");p.set("max_distance","14");p.set("distance_units","M");}
+  else if(F.dist==="5–10 mi"){p.set("min_distance","5");p.set("max_distance","11");p.set("distance_units","M");}
+  try{
+    const res=await fetch(`${proxyUrl}?${p}`);
+    if(!res.ok)throw new Error(`HTTP ${res.status}`);
+    const data=await res.json();
+    const en=(data.races||[]).map(r=>({...r,id:r.id||`rs_${Math.random()}`,
+      continent:r.country!=="US"?"Other":"North America",regionGroup:null,
+      dist:inferDist(r),terrain:inferTerrain(r.eventType),intensity:"Moderate",challenges:[],
+      month:r.date?parseInt(r.date.split("-")[1]):null,
+      year:r.date?parseInt(r.date.split("-")[0]):null,
+      lat:SC[r.state]?.lat,lng:SC[r.state]?.lng,
+      loc:[r.city,r.state,r.country].filter(Boolean).join(", "),
+    }));
+    LIVE_RACES=append?[...LIVE_RACES,...en]:en;
+    liveTotal=data.total||LIVE_RACES.length;livePage=page;
+    setLiveBadge("live",`${LIVE_RACES.length.toLocaleString()} live`);
+    document.getElementById("live-count").style.display="";
+    document.getElementById("live-count").textContent=`(${liveTotal.toLocaleString()} total)`;
+    document.getElementById("last-updated").textContent=`Updated ${new Date().toLocaleTimeString()}`;
+  }catch(err){setLiveBadge("error","Live data unavailable");console.error(err);}
+  liveLoading=false;render();
+}
+
+function inferDist(r){if(!r.distance)return"Half";const mi=r.distanceUnit==="K"?r.distance*0.621:r.distance;if(mi>=12&&mi<=15)return"Half";if(mi>=5&&mi<=11)return"5–10 mi";return"Other";}
+function inferTerrain(t){if(!t)return"Road";if(t.includes("trail"))return"Trail";return"Road";}
+
+// ══════════════════════════════════════════════════
+// DARK MODE TOGGLE
+// ══════════════════════════════════════════════════
+function setTheme(mode){
+  if(mode==='dark'){
+    document.documentElement.classList.add('dark');
+    document.getElementById('toggle-light').classList.remove('active');
+    document.getElementById('toggle-dark').classList.add('active');
+  } else {
+    document.documentElement.classList.remove('dark');
+    document.getElementById('toggle-light').classList.add('active');
+    document.getElementById('toggle-dark').classList.remove('active');
+  }
+  refreshLegend();
+}
+// Auto-detect OS preference on load
+// Default to dark mode always
+setTheme('dark');
+// Still respect explicit OS preference if user switches
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',e=>{
+  setTheme(e.matches?'dark':'light');
+});
+
+// Wire topbar config button
+document.getElementById('config-btn-top').addEventListener('click',()=>{
+  document.getElementById('proxy-input').value=proxyUrl;
+  document.getElementById('modal-status').textContent='';
+  document.getElementById('config-modal').style.display='flex';
+});
+
+// ══════════════════════════════════════════════════
+// RACE STATUS LOGIC
+// Today = May 19, 2026
+// ══════════════════════════════════════════════════
+const TODAY = new Date('2026-05-19');
+
+// Parse a race's approximate date for comparison
+// Races have month + year; we use the last day of that month as the end date
+function raceEndDate(r){
+  if(!r.month || !r.year) return null;
+  // Use end of month as the race date for comparison
+  return new Date(r.year, r.month, 0); // day 0 of next month = last day of r.month
+}
+
+// Status: 'upcoming' | 'past-pending' | 'past-done'
+// past-pending: race happened this year but 2027 registration not announced yet
+// past-done: race has 2027 date/registration already in system (year=2027 entries)
+function getRaceStatus(r){
+  const end = raceEndDate(r);
+  if(!end) return 'upcoming';
+  if(end >= TODAY) return 'upcoming';
+  // Race date has passed
+  // If we already have a 2027 version in ALL_RACES, treat as past-done
+  // Otherwise it's past-pending (2026 race happened, 2027 not yet announced)
+  const has2027 = ALL_RACES.some(o =>
+    o.id !== r.id &&
+    o.name === r.name &&
+    o.year === 2027
+  );
+  if(has2027) return 'past-done';
+  return 'past-pending';
+}
+
+function statusLabel(r){
+  const s = getRaceStatus(r);
+  if(s==='upcoming') return null; // no badge needed
+  if(s==='past-pending') return {text:'2026 complete — 2027 pending', cls:'status-pending'};
+  return {text:'2026 complete', cls:'status-past'};
+}
+
+// ══════════════════════════════════════════════════
+// DYNAMIC FILTER VISIBILITY
+// Hide filter options that would return 0 active (upcoming) results
+// ══════════════════════════════════════════════════
+function getUpcomingPool(){
+  // All races that are upcoming (not past), ignoring current filters
+  let pool = [...ALL_RACES, ...LIVE_RACES];
+  return pool.filter(r => getRaceStatus(r) === 'upcoming');
+}
+
+function updateDynamicFilters(){
+  const upcoming = getUpcomingPool();
+
+  // Helper: does any upcoming race match a given field value?
+  const hasAny = (field, val) => upcoming.some(r => {
+    if(field === 'dist')  return r.dist === val;
+    if(field === 'ter')   return r.terrain === val;
+    if(field === 'int')   return r.intensity === val;
+    if(field === 'type')  return (r.type||'running') === val;
+    if(field === 'yr')    return r.year === parseInt(val);
+    if(field === 'mo')    return r.month === parseInt(val);
+    if(field === 'ch')    return (r.challenges||[]).includes(val);
+    return false;
+  });
+
+  // Distance pills
+  ['5–10 mi','Half','Marathon','HYROX'].forEach(v=>{
+    const pill = document.querySelector(`#dist-pg .pill[data-v="${v}"]`);
+    if(pill) pill.classList.toggle('filter-pill-hidden', !hasAny('dist',v));
+  });
+
+  // Terrain pills
+  ['Road','Trail','Mixed','Indoor'].forEach(v=>{
+    const pill = document.querySelector(`#ter-pg .pill[data-v="${v}"]`);
+    if(pill) pill.classList.toggle('filter-pill-hidden', !hasAny('ter',v));
+  });
+
+  // Intensity pills
+  ['Easy','Moderate','Hard'].forEach(v=>{
+    const pill = document.querySelector(`#int-pg .pill[data-v="${v}"]`);
+    if(pill) pill.classList.toggle('filter-pill-hidden', !hasAny('int',v));
+  });
+
+  // Year pills
+  ['2026','2027'].forEach(v=>{
+    const pill = document.querySelector(`#yr-pg .pill[data-v="${v}"]`);
+    if(pill) pill.classList.toggle('filter-pill-hidden', !hasAny('yr',v));
+  });
+
+  // Race type pills
+  ['running','hyrox'].forEach(v=>{
+    const pill = document.querySelector(`#type-pg .pill[data-v="${v}"]`);
+    if(pill) pill.classList.toggle('filter-pill-hidden', !hasAny('type',v));
+  });
+
+  // Month pills — hide months with no upcoming races
+  document.querySelectorAll("#mo-pg .pill").forEach(pill=>{
+    const has = hasAny('mo', pill.dataset.v);
+    pill.classList.toggle('filter-pill-hidden', !has);
+  });
+
+  // Challenge pills — hide entire challenge-group if no pills visible
+  ALL_CH_GROUPS.filter(id=>id!=='ch-pg').forEach(gid=>{
+    const grp = document.getElementById(gid);
+    if(!grp) return;
+    const pills = grp.querySelectorAll('.pill');
+    let anyVisible = false;
+    pills.forEach(p=>{
+      const show = hasAny('ch', p.dataset.v);
+      p.classList.toggle('filter-pill-hidden', !show);
+      if(show) anyVisible = true;
+    });
+    // hide the whole challenge-group div if nothing in it
+    const parent = grp.closest('.challenge-group');
+    if(parent) parent.style.display = anyVisible ? '' : 'none';
+  });
+}
+
+// ══════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════
+buildDrill();
+render();
+if(proxyUrl)fetchLiveRaces();
+</script>
+</body>
+</html>
